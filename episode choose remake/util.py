@@ -292,7 +292,8 @@ def plural(word: str, count):
 def debug(s, debug_on = False):
     if debug_on: print(s)
 
-
+def is_number(x: object) -> bool:
+    return isinstance(x, (int, float, complex)) and not isinstance(x, bool)
     
 if __name__ == "__main__":
     # default_dirs: list[Path] = [

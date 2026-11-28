@@ -18,6 +18,7 @@ from console_output import hr
 from console_output import warning_color, color_hex
 import controls
 
+
 def get_short_name(name):
     local = {
         "Return to Castle Wolfenstein": "Wolfenstein",
@@ -25,23 +26,26 @@ def get_short_name(name):
         "SnowRunner [ng+]": "SR",
         "Far Cry New Dawn": "Far Cry",
         "Battlefield Hardline": "Battlefield",
-        "The Dark Pictures Anthology: Man of Medan": "Man of Medan"
+        "The Dark Pictures Anthology: Man of Medan": "Man of Medan",
     }
 
-    if name in local: return local[name]
+    if name in local:
+        return local[name]
 
     s = ""
-    break_chars = {':', '['}
+    break_chars = {":", "["}
     for c in name:
         c: str
-        if c in break_chars or c.isnumeric(): break
+        if c in break_chars or c.isnumeric():
+            break
         s += c
     name = s.strip()
 
     l = []
     break_words = ["Remastered", "II"]
     for s in name.split(" "):
-        if s in break_words: break
+        if s in break_words:
+            break
         l.append(s)
     if len(l) <= 2:
         name = " ".join(l)
@@ -50,19 +54,22 @@ def get_short_name(name):
 
     return name
 
+
 class Game:
-    def __init__(self, name: str, **kwargs):
+    def __init__(self, name: str, **kwargs: str):
         print(f"Инициализация {name}")
         try:
             self.id = paths.game_names.index(name)
         except ValueError:
             raise ValueError(f"Unknown game: {name}")
-                
+
         self.name = name
-        self.safe_name = kwargs.get("safe_name", name.replace(':', ''))
+        self.safe_name = kwargs.get("safe_name", name.replace(":", ""))
         self.short_name = get_short_name(name)
         self.extra_name = paths.extra_names[self.id]
-        self.full_name = f"{self.name}{f": {self.extra_name}" if self.extra_name else ''}"
+        self.full_name = (
+            f"{self.name}{f': {self.extra_name}' if self.extra_name else ''}"
+        )
 
         self.color = paths.game_colors[self.id]
         self.colored_name = color_hex(self.name, self.color)
@@ -73,13 +80,16 @@ class Game:
             print()
             print(hr("Ошибка инициализации", color="#ff0000"))
             print(f"{name}\nНе удалось найти путь к ярлыку игры.")
-            while True: ...
+            while True:
+                ...
         self.video_dir = Path.joinpath(paths.video_dir, self.safe_name)
         create_game_folder(self.video_dir, self.extra_name)
 
         stat = Data("stat")
-        with open(Path.joinpath(paths.root_dir, 'data.json'), 'r', encoding='utf-8') as file:
-            if (self.name not in stat.games_list and self.id != 2):
+        with open(
+            Path.joinpath(paths.root_dir, "data.json"), "r", encoding="utf-8"
+        ) as file:
+            if self.name not in stat.games_list and self.id != 2:
                 game_data = {
                     "name": self.name,
                     "count_session": 0,
@@ -87,20 +97,21 @@ class Game:
                     "time_limit": 120,
                     "content_time": 0,
                     "user_time": 0,
-                    "is_complete": False
+                    "is_complete": False,
                 }
                 self.is_game_new = True
             else:
                 game_data = json.load(file)["game"][self.id]
                 self.is_game_new = False
-    
+
         self.count_session = game_data["count_session"]
         self.count_episode = game_data["count_episode"]
         self.time_limit = game_data["time_limit"]
         self.content_time = game_data["content_time"]
         self.user_time = game_data["user_time"]
 
-        if self.count_episode == self.count_session == 0: self.is_game_new = True
+        if self.count_episode == self.count_session == 0:
+            self.is_game_new = True
 
         self.chance = 1
         self.is_selected = False
@@ -118,11 +129,11 @@ class Game:
 
     def content_time_format(self):
         content_time_debt = -self.content_time
-        return f'{"+" if content_time_debt > 0 else ""}{content_time_debt}'
+        return f"{'+' if content_time_debt > 0 else ''}{content_time_debt}"
 
     def __repr__(self):
         return f"class {self.__class__.__name__}(\n{'\n'.join(f'{k} = {v!r}' for k, v in vars(self).items())})"
-    
+
     def as_dict(self):
         return {
             "name": self.name,
@@ -130,11 +141,13 @@ class Game:
             "count_episode": self.count_episode,
             "time_limit": self.time_limit,
             "content_time": self.content_time,
-            "user_time": self.user_time
+            "user_time": self.user_time,
         }
-    
-    
-def chance_calculate(games: list[Game], process_game_id: int = -1, queue: list[int] = []):
+
+
+def chance_calculate(
+    games: list[Game], process_game_id: int = -1, queue: list[int] = []
+):
     games[0].chance = 1
     games[1].chance = 1
     games[2].chance = 0
@@ -149,27 +162,44 @@ def chance_calculate(games: list[Game], process_game_id: int = -1, queue: list[i
     min_index = 0 if count_session[0] <= count_session[1] else 1
     games[min_index].chance += abs(count_session[0] - count_session[1])
 
+
 def new_game(games: list[Game], stat: Data):
     for game in games[:2]:
         debug(f"{game.name}: {game.is_game_new}")
-        if game.is_game_new and stat.process_game_id == -1 and games[game.id].video_dir.stat().st_birthtime > games[not(game.id)].video_dir.stat().st_birthtime:
-                stat.games_list[game.id] = game.name
-                stat.queue = []
+        if (
+            game.is_game_new
+            and stat.process_game_id == -1
+            and games[game.id].video_dir.stat().st_birthtime
+            > games[not (game.id)].video_dir.stat().st_birthtime
+        ):
+            stat.games_list[game.id] = game.name
+            stat.queue = []
 
-                games[(not game.id)].count_session = 0
-                if stat.count_sr_session < 5: stat.count_sr_session = 5
+            games[(not game.id)].count_session = 0
+            if stat.count_sr_session < 5:
+                stat.count_sr_session = 5
 
-                game.is_selected = True
-                game.is_game_new = False
+            game.is_selected = True
+            game.is_game_new = False
+
 
 def get_selected_game(games: list[Game]):
     return next((game for game in games if game.is_selected), None)
+
 
 def clear_selection(games: list[Game]):
     for game in games:
         game.is_selected = False
 
-def select_game(games: list[Game], stat: Data, skip_roulette = False, make_selection = True, allow_queue = True, allow_new_game = True):
+
+def select_game(
+    games: list[Game],
+    stat: Data,
+    skip_roulette=False,
+    make_selection=True,
+    allow_queue=True,
+    allow_new_game=True,
+):
     # force new game (not in game list)
     selected_game = next((game for game in games[:2] if game.is_selected), None)
     if selected_game is not None:
@@ -189,13 +219,16 @@ def select_game(games: list[Game], stat: Data, skip_roulette = False, make_selec
 
     # force new game (sessions == 0 and later game)
     if games[0].count_session == games[1].count_session == 0 and allow_new_game:
-        if games[0].video_dir.stat().st_birthtime < games[1].video_dir.stat().st_birthtime:
+        if (
+            games[0].video_dir.stat().st_birthtime
+            < games[1].video_dir.stat().st_birthtime
+        ):
             games[1].is_selected = make_selection
             return games[1]
         else:
             games[0].is_selected = make_selection
             return games[0]
-        
+
     # force sr
     try:
         if stat.count_sr_session <= 0 and stat.count_sr_date <= today():
@@ -203,10 +236,12 @@ def select_game(games: list[Game], stat: Data, skip_roulette = False, make_selec
             return games[2]
     except:
         pass
-    
+
     # force unpopular game (games_log)
     if len(set(stat.games_log)) == 1:
-        unpopular_game = next((game for game in games[:2] if game.name not in stat.games_log), None)
+        unpopular_game = next(
+            (game for game in games[:2] if game.name not in stat.games_log), None
+        )
         if unpopular_game is not None:
             unpopular_game.is_selected = make_selection
             return unpopular_game
@@ -219,23 +254,29 @@ def select_game(games: list[Game], stat: Data, skip_roulette = False, make_selec
     else:
         return False
 
+
 def run_game(games: list[Game], stat: Data):
     selected_game = get_selected_game(games)
 
     print(f"Нажмите Enter, чтобы запустить...")
     print(f"{selected_game.full_name}")
-    print(f"::({time_format(selected_game.time_limit)}):: [{selected_game.content_time_format()}]\n")
-    response = input('Введите "-", что бы пропустить запуск игры: ')
+    print(
+        f"::({time_format(selected_game.time_limit)}):: [{selected_game.content_time_format()}]\n"
+    )
+    labels = {"-": "Пропустить запуск"}
+    response = controls.get(labels)
 
     stat.make_backup()
 
     caption = f"{selected_game.short_name} № {selected_game.count_episode + 1}... {time_format(selected_game.time_limit)} [{selected_game.content_time_format()}]"
-    stat.process_game_message_id = telegram_utils.send_image(selected_game.header, caption)
+    stat.process_game_message_id = telegram_utils.send_image(
+        selected_game.header, caption
+    )
 
     if selected_game.id != 2:
         stat.add_game_log(selected_game.name)
         stat.queue = stat.queue[1:]
-        
+
     chance_calculate(games)
 
     stat.process_game_id = selected_game.id
@@ -248,19 +289,25 @@ def unfinished_process(games: list[Game], stat: Data, duration: int):
 
     # склонение существительного
     time_left = unfinished_game.time_limit - duration
-    if time_left % 10 == 1 and time_left % 100 != 11: form = "минута"
-    elif time_left % 10 in {2, 3, 4} and not (time_left % 100 in {12, 13, 14}): form = "минуты"
-    else: form = "минут"
+    if time_left % 10 == 1 and time_left % 100 != 11:
+        form = "минута"
+    elif time_left % 10 in {2, 3, 4} and not (time_left % 100 in {12, 13, 14}):
+        form = "минуты"
+    else:
+        form = "минут"
 
     caption = f"{unfinished_game.full_name} № {unfinished_game.count_episode + 1}... {time_format(time_left)} [{unfinished_game.content_time_format()}]"
     telegram_utils.edit_caption(caption, stat.process_game_message_id)
 
-    print(f"Сессия {unfinished_game.colored_name} ещё не завершена\nосталось {int(time_left)} {form}")
+    print(
+        f"Сессия {unfinished_game.colored_name} ещё не завершена\nосталось {int(time_left)} {form}"
+    )
     print("Запустить?")
 
     allowed_controls = {"-", "--", "q", "r", ""}
-    confirm = controls.get_controls(allowed_controls)
-    if confirm == "-": return None, True
+    confirm = controls.get(allowed_controls)
+    if confirm == "-":
+        return None, True
     if confirm == "--":
         stat.restore_backup()
         return "redo", False
@@ -271,37 +318,47 @@ def unfinished_process(games: list[Game], stat: Data, duration: int):
 
     return unfinished_game.game_path, False
 
-def finished_process(games: list[Game], stat: Data, empty_messages, titles, is_last_session, durations): 
+
+def finished_process(
+    games: list[Game], stat: Data, empty_messages, titles, is_last_session, durations
+):
     process_game_id = stat.process_game_id
     message_id = stat.process_game_message_id
     processed_game = games[process_game_id]
     duration = sum(durations) // 60
     extra_videos = count_extra_videos(durations, processed_game.time_limit)
 
-    if is_last_session: duration = 120
+    if is_last_session:
+        duration = 120
     count_videos = get_count_videos()
 
     if not is_last_session:
         print(f"В {processed_game.colored_name}")
         print(f"есть {count_videos} видео продолжительностью {int(duration)} минут.")
         if extra_videos > 0:
-            print(warning_color(f"{extra_videos} {plural("лишнее", extra_videos)} видео. Переместите {plural("его", extra_videos)}"))
+            print(
+                warning_color(
+                    f"{extra_videos} {plural('лишнее', extra_videos)} видео. Переместите {plural('его', extra_videos)}"
+                )
+            )
             # TODO: автоматическое перемещение лишних видео
             exit()
-        print("Добавить их к сумме? (Нажмите enter)")
-        print("Введите \"-\" для обозначения финальной сессии")
-        print("Введите \"W\" для запуска игры")
-        user_time = input(f"Введите время: ")
+        print("Добавить их к сумме?")
+        user_time = controls.get(prompt="Время: ")
     else:
         user_time = "-"
 
-    if user_time == "": user_time = duration
+    if user_time == "":
+        user_time = duration
     elif user_time == "-":
         user_time = games[process_game_id].time_limit
         is_last_session = True
-    elif ":" in user_time: user_time = sumtime(user_time)
-    elif user_time in {"W", "w"}: return processed_game.game_path
-    else: user_time = int(user_time)
+    elif ":" in user_time:
+        user_time = sumtime(user_time)
+    elif user_time in {"W", "w"}:
+        return processed_game.game_path
+    else:
+        user_time = int(user_time)
     processed_game.user_time = user_time
     equalize_time_limit(games, stat)
 
@@ -311,22 +368,26 @@ def finished_process(games: list[Game], stat: Data, empty_messages, titles, is_l
         stat.count_sr_session -= 1
     else:
         stat.count_sr_session += 5
-        stat.count_sr_date = today() + 7*24*60*60
+        stat.count_sr_date = today() + 7 * 24 * 60 * 60
 
-    print("\n"*4)
-
+    print("\n" * 4)
 
     if not is_last_session:
         try:
-            bufer_user_content_time = sumtime(paste().split("\n")[-2].split()[1]) - 40 * get_count_videos()
+            bufer_user_content_time = (
+                sumtime(paste().split("\n")[-2].split()[1]) - 40 * get_count_videos()
+            )
             print(f"В буфере обмена есть время контента: {bufer_user_content_time}")
         except:
             bufer_user_content_time = 0
-        user_content_time = input("Введите \"-\" для обозначения финальной сессии.\nВведите продолжительность контента: ")
+        user_content_time = controls.get(
+            {"-"}, with_numbers=True, prompt="Введите продолжительность контента: "
+        )
     else:
         user_content_time = "-"
 
-    if user_content_time == "": user_content_time = bufer_user_content_time
+    if user_content_time == "":
+        user_content_time = bufer_user_content_time
     elif str(user_content_time).isdigit():
         val = int(user_content_time)
         if val >= 30:
@@ -336,7 +397,10 @@ def finished_process(games: list[Game], stat: Data, empty_messages, titles, is_l
     elif ":" in str(user_content_time):
         user_content_time = sumtime(user_content_time) - 40 * get_count_videos()
     elif " " in str(user_content_time):
-        user_content_time = sum([int(i) for i in user_content_time.split(" ") if i != ""]) - 40 * get_count_videos()
+        user_content_time = (
+            sum([int(i) for i in user_content_time.split(" ") if i != ""])
+            - 40 * get_count_videos()
+        )
     elif user_content_time == "-":
         user_content_time = 0
         is_last_session = True
@@ -345,23 +409,35 @@ def finished_process(games: list[Game], stat: Data, empty_messages, titles, is_l
     processed_game.content_time += user_content_time
 
     add_titles(titles, processed_game, count_videos, is_last_session)
-    add_empty_message(empty_messages, processed_game, count_videos, durations, message_id)
-    telegram_utils.edit_caption(f"{processed_game.full_name}: № {processed_game.count_episode + 1}{f"-{processed_game.count_episode + count_videos}" if count_videos > 1 else ""}", message_id)
+    add_empty_message(
+        empty_messages, processed_game, count_videos, durations, message_id
+    )
+    telegram_utils.edit_caption(
+        f"{processed_game.full_name}: № {processed_game.count_episode + 1}{f'-{processed_game.count_episode + count_videos}' if count_videos > 1 else ''}",
+        message_id,
+    )
 
     telegram_utils.delete_message(stat.time_info_message_id)
     stat.time_info_message_id = -1
-    
+
     stat.process_game_id = -1
     stat.process_game_message_id = -1
 
-    move_files(processed_game.video_dir, games, game_name=processed_game.short_name, initial_episode_number=processed_game.count_episode + 1)
-    
+    move_files(
+        processed_game.video_dir,
+        games,
+        game_name=processed_game.short_name,
+        initial_episode_number=processed_game.count_episode + 1,
+    )
+
     if is_last_session:
-        choice = input("Сбросить эпизоды? Y для подтверждения: ")
-        if choice.lower() == "y":
+        print("Сбросить эпизоды?")
+        choice = controls.get({"Y"}, with_empty=True)
+        if choice == "Y":
             processed_game.count_episode = 0
             processed_game.content_time = 0
-        else: processed_game.count_episode += count_videos
+        else:
+            processed_game.count_episode += count_videos
     else:
         processed_game.count_episode += count_videos
 
@@ -389,4 +465,4 @@ def equalize_time_limit(games: list[Game], stat: Data):
             processed_game.time_limit += 120
             processed_game.count_session += 1
             stat.count_sr_session += 5
-            stat.count_sr_date = today() + 7*24*60*60
+            stat.count_sr_date = today() + 7 * 24 * 60 * 60
