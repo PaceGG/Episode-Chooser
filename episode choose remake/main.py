@@ -73,19 +73,29 @@ class Main:
             durations = get_duration()
             duration = sum(durations) // 60
             if duration < self.games[self.stat.process_game_id].time_limit:
-                response, is_last_session = unfinished_process(
+                response = unfinished_process(
                     self.games, self.stat, duration
                 )  # processing game
 
-        if response is None:
+        if response == "finish":
             response = finished_process(
                 self.games,
                 self.stat,
                 self.empty_messages,
                 self.titles,
-                is_last_session,
+                True,
                 durations,
             )  # finish processing game
+        elif response == "drop":
+            response = finished_process(
+                self.games,
+                self.stat,
+                self.empty_messages,
+                self.titles,
+                True,
+                durations,
+                is_final=False,
+            )
 
         self.save_data()
         clear_selection(self.games)

@@ -304,24 +304,34 @@ def unfinished_process(games: list[Game], stat: Data, duration: int):
     )
     print("Запустить?")
 
-    allowed_controls = {"-", "--", "q", "r", ""}
+    allowed_controls = ["-", "D", "--", "Q", "R"]
     confirm = controls.get(allowed_controls)
     if confirm == "-":
-        return None, True
-    if confirm == "--":
+        return "finish"
+    elif confirm == "--":
         stat.restore_backup()
-        return "redo", False
-    if confirm == "q":
-        return "queue", False
-    if confirm == "r":
-        return "restart", False
+        return "redo"
+    elif confirm == "Q":
+        return "queue"
+    elif confirm == "R":
+        return "restart"
+    elif confirm == "D":
+        return "drop"
 
-    return unfinished_game.game_path, False
+    return unfinished_game.game_path
 
 
 def finished_process(
-    games: list[Game], stat: Data, empty_messages, titles, is_last_session, durations
+    games: list[Game],
+    stat: Data,
+    empty_messages,
+    titles,
+    is_last_session: bool,
+    durations,
+    is_final: bool | None = None,
 ):
+    if is_final is None:
+        is_final = is_last_session
     process_game_id = stat.process_game_id
     message_id = stat.process_game_message_id
     processed_game = games[process_game_id]
@@ -344,7 +354,7 @@ def finished_process(
             # TODO: автоматическое перемещение лишних видео
             exit()
         print("Добавить их к сумме?")
-        user_time = controls.get({"W", "-"}, with_numbers=True, prompt="Время: ")
+        user_time = controls.get(["W", "-"], with_numbers=True, prompt="Время: ")
     else:
         user_time = "-"
 
@@ -381,7 +391,7 @@ def finished_process(
         except:
             bufer_user_content_time = 0
         user_content_time = controls.get(
-            {"-"}, with_numbers=True, prompt="Введите продолжительность контента: "
+            ["-"], with_numbers=True, prompt="Введите продолжительность контента: "
         )
     else:
         user_content_time = "-"
@@ -408,7 +418,7 @@ def finished_process(
         user_content_time = int(user_content_time)
     processed_game.content_time += user_content_time
 
-    add_titles(titles, processed_game, count_videos, is_last_session)
+    add_titles(titles, processed_game, count_videos, is_final)
     add_empty_message(
         empty_messages, processed_game, count_videos, durations, message_id
     )
@@ -430,9 +440,9 @@ def finished_process(
         initial_episode_number=processed_game.count_episode + 1,
     )
 
-    if is_last_session:
+    if is_final:
         print("Сбросить эпизоды?")
-        choice = controls.get({"Y"}, with_empty=True)
+        choice = controls.get(["Y"], with_empty=True)
         if choice == "Y":
             processed_game.count_episode = 0
             processed_game.content_time = 0

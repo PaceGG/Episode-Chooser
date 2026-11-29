@@ -1,7 +1,7 @@
 import util
 from typing import NamedTuple
 from typing import Literal, overload
-# ALLOWED_CONTROLS = {"-", "--", "q", "r", ""}
+
 
 CONTROLS_LABELS = {
     "-": "Финальная сессия",
@@ -13,12 +13,12 @@ CONTROLS_LABELS = {
     "Y": "Сбросить эпизоды",
 }
 
-Controls = set[str]
+Controls = list[str]
 Labels = dict[str, str]
 
 
 class ControlsSettings(NamedTuple):
-    controls: set[str]
+    controls: list[str]
     labels: dict[str, str]
 
 
@@ -26,26 +26,28 @@ def get_controls_settings(
     controls_or_labels: Controls | Labels | None,
 ) -> ControlsSettings:
     match controls_or_labels:
-        case set():
+        case list():
             controls = controls_or_labels
             labels = CONTROLS_LABELS
         case dict():
             labels = controls_or_labels
-            controls = set(labels)
+            controls = list(labels)
         case None:
             labels = CONTROLS_LABELS
-            controls = set(CONTROLS_LABELS)
+            controls = list(CONTROLS_LABELS)
 
-    return ControlsSettings(labels=labels, controls=controls)
+    return ControlsSettings(controls=controls, labels=labels)
 
 
 def print_controls(
-    controls: set[str] | None = None, labels: dict[str, str] | None = None
+    controls: list[str] | None = None,
+    labels: dict[str, str] | None = None,
 ):
     if labels is None:
         labels = CONTROLS_LABELS
     if controls is None:
-        controls = set(labels.keys())
+        controls = list(labels.keys())
+
     for control in controls:
         label = labels.get(control)
         if label is None:
@@ -79,12 +81,15 @@ def get(
 ) -> str | int:
     controls, labels = get_controls_settings(allowed)
 
+    print_controls(controls, labels)
     while True:
-        print_controls(controls, labels)
         control = input(prompt).upper()
+
         if control == "" and with_empty:
             return control
+
         if control in controls:
             return control
+
         if util.is_number(control) and with_numbers:
             return int(control)
