@@ -5,8 +5,13 @@ import json
 
 video_formats = {".mp4", ".mkv"}
 
+from typing import TYPE_CHECKING
 
-def _get_duration(file_path):
+if TYPE_CHECKING:
+    from game import Game
+
+
+def _get_duration(file_path: Path):
     from subprocess import run
 
     result = run(
@@ -60,7 +65,7 @@ def get_duration() -> list[int]:
     return durations
 
 
-def get_count_videos(dir=Path.joinpath(paths.video_dir, "OBS")):
+def get_count_videos(dir: Path = Path.joinpath(paths.video_dir, "OBS")):
     c = 0
     for file_path in dir.iterdir():
         if file_path.suffix in video_formats:
@@ -69,7 +74,7 @@ def get_count_videos(dir=Path.joinpath(paths.video_dir, "OBS")):
     return c
 
 
-def get_disk_video(games):
+def get_disk_video(games: list[Game]):
     # c = get_count_videos()
     c = 0
     for game in games:
