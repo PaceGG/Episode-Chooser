@@ -11,12 +11,21 @@ from pathlib import Path
 from thread_utils import in_thread
 from util import debug
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 if TYPE_CHECKING:
     from data import Data
 
 load_dotenv("gitignore/.env")
+
+
+class EmptyMessageDict(TypedDict):
+    name: str
+    game_group: str
+    ep_range: list[int]
+    durations: list[int]
+    message_id: int
+    timestamp: int
 
 
 class EmptyMessage:
@@ -51,12 +60,18 @@ class EmptyMessage:
         return f"emptyMessage({self.name} {self.ep_range} {self.durations} {self.message_id})"
 
 
+class TitleDict(TypedDict):
+    name: str
+    episode: int
+    is_final: bool
+
+
 class Title:
     name: str
     episode: int
     is_final: bool
 
-    def __init__(self, name, episode, is_final=False):
+    def __init__(self, name: str, episode: int, is_final: bool = False):
         self.name = name
         self.episode = episode
         self.is_final = is_final
