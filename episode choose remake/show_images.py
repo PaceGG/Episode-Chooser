@@ -4,7 +4,13 @@ from io import BytesIO
 from PIL import Image
 import matplotlib.pyplot as plt
 
-def select_image_from_urls(url_list, window_title="Выбор изображения", window_position=(942, 193), window_size=(528, 631)) -> str:
+
+def select_image_from_urls(
+    url_list: list[str],
+    window_title: str = "Выбор изображения",
+    window_position: tuple[int, int] = (942, 193),
+    window_size: tuple[int, int] = (528, 631),
+) -> str:
     """
     Загружает изображения по URL, показывает рабочие изображения в столбик с индексами слева.
     Пользователь выбирает изображение кликом на изображение.
@@ -33,7 +39,7 @@ def select_image_from_urls(url_list, window_title="Выбор изображен
 
     if n == 1:
         return working_urls[0]
-    
+
     fig, axes = plt.subplots(n, 1, figsize=(6, 4 * n))
     if n == 1:
         axes = [axes]
@@ -48,11 +54,15 @@ def select_image_from_urls(url_list, window_title="Выбор изображен
     manager = plt.get_current_fig_manager()
     try:
         manager.window.wm_title(window_title)
-        manager.window.wm_geometry(f"{window_size[0]}x{window_size[1]}+{window_position[0]}+{window_position[1]}")
+        manager.window.wm_geometry(
+            f"{window_size[0]}x{window_size[1]}+{window_position[0]}+{window_position[1]}"
+        )
     except AttributeError:
         try:
             manager.window.setWindowTitle(window_title)
-            manager.window.setGeometry(window_position[0], window_position[1], window_size[0], window_size[1])
+            manager.window.setGeometry(
+                window_position[0], window_position[1], window_size[0], window_size[1]
+            )
         except Exception:
             print("Не удалось установить позицию/размер/заголовок окна")
 
@@ -67,7 +77,7 @@ def select_image_from_urls(url_list, window_title="Выбор изображен
                 plt.close(fig)  # закрываем окно сразу после выбора
                 break
 
-    fig.canvas.mpl_connect('button_press_event', on_click)
+    fig.canvas.mpl_connect("button_press_event", on_click)
     plt.show()
 
     return selected_url["url"]
