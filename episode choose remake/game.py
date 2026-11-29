@@ -18,6 +18,8 @@ from console_output import hr
 from console_output import warning_color, color_hex
 import controls
 
+from typing import TypedDict, overload, Literal
+
 
 def get_short_name(name):
     local = {
@@ -55,6 +57,15 @@ def get_short_name(name):
     return name
 
 
+class GameDict(TypedDict):
+    name: str
+    count_session: int
+    count_episode: int
+    time_limit: int
+    content_time: int
+    user_time: int
+
+
 class Game:
     def __init__(self, name: str, **kwargs: str):
         print(f"Инициализация {name}")
@@ -90,14 +101,13 @@ class Game:
             Path.joinpath(paths.root_dir, "data.json"), "r", encoding="utf-8"
         ) as file:
             if self.name not in stat.games_list and self.id != 2:
-                game_data = {
+                game_data: GameDict = {
                     "name": self.name,
                     "count_session": 0,
                     "count_episode": 0,
                     "time_limit": 120,
                     "content_time": 0,
                     "user_time": 0,
-                    "is_complete": False,
                 }
                 self.is_game_new = True
             else:
@@ -192,14 +202,36 @@ def clear_selection(games: list[Game]):
         game.is_selected = False
 
 
+@overload
 def select_game(
     games: list[Game],
     stat: Data,
     skip_roulette=False,
-    make_selection=True,
+    make_selection: Literal[True] = True,
     allow_queue=True,
     allow_new_game=True,
-):
+) -> Game: ...
+
+
+@overload
+def select_game(
+    games: list[Game],
+    stat: Data,
+    skip_roulette=False,
+    make_selection: Literal[False] = False,
+    allow_queue=True,
+    allow_new_game=True,
+) -> Game | None: ...
+
+
+def select_game(
+    games: list[Game],
+    stat: Data,
+    skip_roulette=False,
+    make_selection: bool = True,
+    allow_queue=True,
+    allow_new_game=True,
+) -> Game | None:
     # force new game (not in game list)
     selected_game = next((game for game in games[:2] if game.is_selected), None)
     if selected_game is not None:

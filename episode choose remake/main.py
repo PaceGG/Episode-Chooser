@@ -66,7 +66,7 @@ class Main:
 
         # run random game
         response = None
-        is_last_session = False
+        durations = []
         if self.stat.process_game_id == -1:
             response = run_game(self.games, self.stat)  # no processing game
         else:
@@ -178,7 +178,7 @@ class Main:
         ) as file:
             json.dump(data, file, indent=4, ensure_ascii=False)
 
-    def print_info(self, print_flag=True):
+    def print_info(self, print_flag: bool = True):
         database_info.print_info(
             self.games, self.stat, self.titles, print_flag=print_flag
         )

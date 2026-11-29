@@ -11,6 +11,11 @@ from pathlib import Path
 from thread_utils import in_thread
 from util import debug
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from data import Data
+
 load_dotenv("gitignore/.env")
 
 
@@ -22,10 +27,19 @@ class EmptyMessage:
     message_id: int
     timestamp: int
 
-    def __init__(self, name, game_group=None, ep_range=None, durations=None, message_id=None, timestamp=None, **kwargs):
+    def __init__(
+        self,
+        name,
+        game_group=None,
+        ep_range=None,
+        durations=None,
+        message_id=None,
+        timestamp=None,
+        **kwargs,
+    ):
         if game_group is None or game_group == "":
             game_group = name
-            
+
         self.name = name
         self.game_group = game_group
         self.ep_range = ep_range if ep_range is not None else []
@@ -47,7 +61,7 @@ class Title:
         self.episode = episode
         self.is_final = is_final
 
-    def get_title(self, time = None):
+    def get_title(self, time=None):
         if self.episode == -1:
             self.episode = -2
             return f"{get_time(time)}"
@@ -67,24 +81,28 @@ class Title:
 
 
 def add_titles(titles: list[Title], game, count_videos, is_final):
-    for episode_num in range(game.count_episode + 1, game.count_episode + count_videos + 1):
+    for episode_num in range(
+        game.count_episode + 1, game.count_episode + count_videos + 1
+    ):
         titles.append(
             Title(
                 game.full_name,
                 episode_num,
-                is_final=is_final and episode_num == game.count_episode + count_videos
+                is_final=is_final and episode_num == game.count_episode + count_videos,
             )
         )
 
 
-def add_empty_message(empty_messages: list[EmptyMessage], game, count_videos, durations, message_id):
+def add_empty_message(
+    empty_messages: list[EmptyMessage], game, count_videos, durations, message_id
+):
     empty_messages.append(
         EmptyMessage(
             game.full_name,
             game.name,
             [game.count_episode + 1, game.count_episode + count_videos],
             durations,
-            message_id
+            message_id,
         )
     )
 
@@ -99,16 +117,15 @@ def get_yt_videos():
     youtube = build("youtube", "v3", developerKey=api_key)
 
     # Получаем плейлист загруженных видео
-    channels_response = youtube.channels().list(
-        part="contentDetails",
-        id=channel_id
-    ).execute()
-    playlist_id = channels_response["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    channels_response = (
+        youtube.channels().list(part="contentDetails", id=channel_id).execute()
+    )
+    playlist_id = channels_response["items"][0]["contentDetails"]["relatedPlaylists"][
+        "uploads"
+    ]
 
     playlist_request = youtube.playlistItems().list(
-        part="snippet",
-        playlistId=playlist_id,
-        maxResults=50
+        part="snippet", playlistId=playlist_id, maxResults=50
     )
 
     try:
@@ -139,13 +156,20 @@ def get_yt_videos():
             "title": name_part,
             "description": description,
             "publishedAt": publishedAt,
-            "videoId": video_id
+            "videoId": video_id,
         }
 
     return videos
 
 
-def add_sessions_entry_with_data(sessions_path: Path, game: str, game_group: str, episodes: list[dict], message_id: int, timestamp: int):
+def add_sessions_entry_with_data(
+    sessions_path: Path,
+    game: str,
+    game_group: str,
+    episodes: list[dict],
+    message_id: int,
+    timestamp: int,
+):
     import json
     import os
 
@@ -166,7 +190,7 @@ def add_sessions_entry_with_data(sessions_path: Path, game: str, game_group: str
         "game": game,
         "gameGroup": game_group,
         "datetime": timestamp,  # берём дату сообщения
-        "episodes": episodes
+        "episodes": episodes,
     }
 
     # атомарная запись
@@ -188,51 +212,65 @@ def edit_empty_message(empty_message: EmptyMessage, yt_videos):
     episode_list = []
     names = []
 
-    for episode_number in range(empty_message.ep_range[0], empty_message.ep_range[1] + 1):
+    for episode_number in range(
+        empty_message.ep_range[0], empty_message.ep_range[1] + 1
+    ):
         ep_str = str(episode_number)
         if ep_str in videos:
             ep_data = videos[ep_str]
             duration_index = episode_number - empty_message.ep_range[0]
             duration = empty_message.durations[duration_index]
             names.append(ep_data["title"])
-            episode_list.append({
-                "number": episode_number,
-                "title": ep_data.get("title", ""),
-                "description": ep_data.get("description", ""),
-                "publishedAt": ep_data.get("publishedAt", ""),
-                "videoId": ep_data.get("videoId", ""),
-                "duration": duration,
-            })
+            episode_list.append(
+                {
+                    "number": episode_number,
+                    "title": ep_data.get("title", ""),
+                    "description": ep_data.get("description", ""),
+                    "publishedAt": ep_data.get("publishedAt", ""),
+                    "videoId": ep_data.get("videoId", ""),
+                    "duration": duration,
+                }
+            )
 
     if len(names) != empty_message.ep_range[1] - empty_message.ep_range[0] + 1:
         return False
 
     titles_text = "\n".join(f"• {name}" for name in names)
-    new_text = f"{empty_message.name}: № {empty_message.ep_range[0]}{f'-{empty_message.ep_range[0] + len(names)-1}' if len(names) > 1 else ''}:\n{titles_text}"
+    new_text = f"{empty_message.name}: № {empty_message.ep_range[0]}{f'-{empty_message.ep_range[0] + len(names) - 1}' if len(names) > 1 else ''}:\n{titles_text}"
     telegram_utils.edit_caption(new_text, empty_message.message_id)
 
     # --- добавляем запись в sessions.json ---
     sessions_path = paths.project_dir / "react-remake/public/sessions.json"
     try:
-        add_sessions_entry_with_data(sessions_path, empty_message.name, empty_message.game_group, episode_list, empty_message.message_id, empty_message.timestamp)
-        debug(f"Добавлена сессия для {empty_message.name} эпизоды {empty_message.ep_range[0]}-{empty_message.ep_range[1]}")
+        add_sessions_entry_with_data(
+            sessions_path,
+            empty_message.name,
+            empty_message.game_group,
+            episode_list,
+            empty_message.message_id,
+            empty_message.timestamp,
+        )
+        debug(
+            f"Добавлена сессия для {empty_message.name} эпизоды {empty_message.ep_range[0]}-{empty_message.ep_range[1]}"
+        )
     except Exception as e:
         print(f"Не удалось добавить запись в sessions.json: {e}")
-        while True: ...
-
-
+        while True:
+            ...
 
     return True
 
+
 @in_thread
-def edit_empty_messages(empty_messages, stat):
-    if today() - stat.last_update < 12*60*60 and __name__ != "__main__":
+def edit_empty_messages(empty_messages: list[EmptyMessage], stat: Data):
+    if today() - stat.last_update < 12 * 60 * 60 and __name__ != "__main__":
         return
 
     yt_videos = get_yt_videos()
 
     empty_messages[:] = [
-        empty_message for empty_message in empty_messages
+        empty_message
+        for empty_message in empty_messages
         if not edit_empty_message(empty_message, yt_videos)
     ]
 
