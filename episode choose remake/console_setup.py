@@ -40,4 +40,4 @@ def main():
     set_window_pos(
         r"..\Visual Elements\icon-square.ico", "Episode Chooser", 472, 276, 374, 444
     )
-    subprocess.run("mode con: cols=60 lines=35")
+    subprocess.run("mode con: cols=60 lines=35", shell=True)
