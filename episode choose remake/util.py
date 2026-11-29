@@ -17,10 +17,12 @@ image_formats = {".png"}
 header_formats = {".png", ".jpg"}
 thumbnal_formats = {".png", ".jpg"}
 
+
 def set_eng_layout():
     window_handle = win32gui.GetForegroundWindow()
     result = win32api.SendMessage(window_handle, 0x0050, 0, 0x04090409)
-    return(result)
+    return result
+
 
 def move_files(target_dir: Path, games, game_name, initial_episode_number):
     obs_dir = paths.video_dir / "OBS"
@@ -32,12 +34,15 @@ def move_files(target_dir: Path, games, game_name, initial_episode_number):
         if file.is_file():
             if file.suffix in video_formats:
                 start_index += 1
-                video_сtime = move_video(file, target_dir, start_index, game_name, episode_number)
+                video_сtime = move_video(
+                    file, target_dir, start_index, game_name, episode_number
+                )
                 episode_number += 1
             elif file.suffix in image_formats and "Screenshot" in file.name:
                 move_image(file, target_dir, start_index, video_сtime)
             else:
                 move_file(file, target_dir)
+
 
 def move_video(file: Path, target_dir, index, game_name, episode_number):
     video_ctime = file.stat().st_birthtime
@@ -53,6 +58,7 @@ def move_video(file: Path, target_dir, index, game_name, episode_number):
 
     return video_ctime
 
+
 def move_image(file: Path, target_dir, index, video_ctime):
     image_ctime = file.stat().st_birthtime
     timecode = seconds_to_hhmmss(image_ctime - video_ctime)
@@ -60,6 +66,7 @@ def move_image(file: Path, target_dir, index, video_ctime):
     new_name = f"{index} {timecode}{file.suffix}"
 
     move_file(file, target_dir, new_name)
+
 
 def move_file(file: Path, target_dir: Path, new_name=None):
     if new_name is None:
@@ -84,7 +91,8 @@ def move_file(file: Path, target_dir: Path, new_name=None):
         print(f"Ошибка перемещения {file}: {e}")
         return None
 
-def move_thumbnails(dir: Path, target_dir_name = ""):
+
+def move_thumbnails(dir: Path, target_dir_name=""):
     if not target_dir_name:
         target_dir_name = "!main"
     else:
@@ -95,12 +103,13 @@ def move_thumbnails(dir: Path, target_dir_name = ""):
     target_dir.mkdir(exist_ok=True)
 
     for file in dir.iterdir():
-        if file.is_dir(): continue
+        if file.is_dir():
+            continue
         if file.suffix in thumbnal_formats:
             move_file(file, target_dir)
-            
 
-def create_game_folder(video_dir: Path, extra_name = ""):
+
+def create_game_folder(video_dir: Path, extra_name=""):
     video_dir.mkdir(exist_ok=True)
     previews_dir = video_dir / "previews"
     previews_dir.mkdir(exist_ok=True)
@@ -108,8 +117,10 @@ def create_game_folder(video_dir: Path, extra_name = ""):
     extra_dir = video_dir / "extra"
     extra_dir.mkdir(exist_ok=True)
 
-    if extra_name == "": extra_name = "main"
-    else: extra_name = extra_name.replace(":", "")
+    if extra_name == "":
+        extra_name = "main"
+    else:
+        extra_name = extra_name.replace(":", "")
 
     extra_name_dir = video_dir / "previews" / extra_name
     extra_name_dir.mkdir(exist_ok=True)
@@ -149,6 +160,7 @@ def header_rename(game_name: str):
         while True:
             pass
 
+
 def save_image_from_url(url: str, save_path: Path) -> bool:
     """
     Скачивает изображение по URL и сохраняет его в файл.
@@ -161,7 +173,7 @@ def save_image_from_url(url: str, save_path: Path) -> bool:
     - True, если изображение успешно сохранено
     - False, если произошла ошибка
     """
-    ext = url.split('.')[-1]
+    ext = url.split(".")[-1]
     save_path = save_path.with_suffix(f".{ext}")
     try:
         response = requests.get(url, timeout=10)
@@ -175,6 +187,7 @@ def save_image_from_url(url: str, save_path: Path) -> bool:
         print(f"Ошибка при сохранении изображения: {e}")
         return False
 
+
 def intc(s):
     n = ""
     for c in s:
@@ -183,10 +196,13 @@ def intc(s):
 
     return n
 
+
 def sumtime(time: str):
-    if time.count(":") == 1: time += ":00"
+    if time.count(":") == 1:
+        time += ":00"
     time_split = time.split(":")
     return int(time_split[-2]) + int(time_split[-3]) * 60
+
 
 def count_extra_videos(durations: list[int], limit: int):
     total = 0
@@ -201,7 +217,7 @@ def count_extra_videos(durations: list[int], limit: int):
             break
 
     return len(durations) - count
-        
+
 
 def find_best_match(
     game_name: str,
@@ -210,23 +226,18 @@ def find_best_match(
         Path(r"D:\Files\Desktop"),
         Path(r"C:\Users\yura3\Desktop"),
         Path(r"C:\Users\Public\Desktop"),
-
-        ],
+    ],
 ) -> Path | None:
     folders = [folder for folder in games_directory.iterdir() if folder.is_dir()]
     folder_names = [folder.name for folder in folders]
 
     # Ищем лучшую папку для игры
-    best_match = difflib.get_close_matches(
-        game_name, folder_names, n=1, cutoff=0.8
-    )
+    best_match = difflib.get_close_matches(game_name, folder_names, n=1, cutoff=0.8)
     if not best_match:
         return None
 
     # Достаем найденную папку игры (оригинальный регистр из списка совпадений)
-    game_directory = next(
-        folder for folder in folders if folder.name == best_match[0]
-    )
+    game_directory = next(folder for folder in folders if folder.name == best_match[0])
 
     # Проверяем, есть ли уже готовый ярлык game.lnk или game.url
     for suffix in [".lnk", ".url"]:
@@ -271,30 +282,49 @@ def find_best_match(
 
     return None
 
+
 def exit(text: str = ""):
     print(text)
-    while True: ...
+    while True:
+        ...
+
 
 def plural(word: str, count):
-    plural_map = {
-        "лишнее": ["лишнее", "лишних"],
-        "его": ["его", "их"]
-    }
+    plural_map = {"лишнее": ["лишнее", "лишних"], "его": ["его", "их"]}
 
     if word not in plural_map.keys():
         return word
 
-    if count == 1: index = 0
-    else: index = 1
+    if count == 1:
+        index = 0
+    else:
+        index = 1
 
     return plural_map[word][index]
 
-def debug(s, debug_on = False):
-    if debug_on: print(s)
+
+def debug(s, debug_on=False):
+    if debug_on:
+        print(s)
+
 
 def is_number(x: object) -> bool:
-    return isinstance(x, (int, float, complex)) and not isinstance(x, bool)
-    
+    if isinstance(x, bool):
+        return False
+
+    if isinstance(x, (int, float, complex)):
+        return True
+
+    if isinstance(x, str):
+        try:
+            float(x)
+            return True
+        except ValueError:
+            return False
+
+    return False
+
+
 if __name__ == "__main__":
     # default_dirs: list[Path] = [
     #     Path(r"D:\Files\Desktop"),
@@ -319,4 +349,4 @@ if __name__ == "__main__":
 
     # print(find_best_match("Reanimal", Path(r"D:\Games")))
 
-    move_thumbnails(Path(r'D:\Files\Videos\Teardown\previews'), "Art: Vandals")
+    move_thumbnails(Path(r"D:\Files\Videos\Teardown\previews"), "Art: Vandals")

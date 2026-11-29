@@ -1,4 +1,5 @@
 import console_setup
+
 console_setup.main()
 from game import *
 from data import Data
@@ -15,6 +16,7 @@ from os import startfile
 from console_output import color_hex
 
 chdir(paths.project_dir)
+
 
 class Main:
     is_launched = False
@@ -44,10 +46,11 @@ class Main:
         # info
         self.print_info()
 
-
     def launch(self):
         force_game_id = ""
-        if self.stat.process_game_id == -1 and not select_game(self.games, self.stat, make_selection=False):
+        if self.stat.process_game_id == -1 and not select_game(
+            self.games, self.stat, make_selection=False
+        ):
             force_game_id = input("Spin roulette or enter game id: ")
 
         if force_game_id != "":
@@ -65,15 +68,24 @@ class Main:
         response = None
         is_last_session = False
         if self.stat.process_game_id == -1:
-            response = run_game(self.games, self.stat) # no processing game
+            response = run_game(self.games, self.stat)  # no processing game
         else:
             durations = get_duration()
             duration = sum(durations) // 60
-            if duration < self.games[self.stat.process_game_id].time_limit: 
-                response, is_last_session = unfinished_process(self.games, self.stat, duration) # processing game
+            if duration < self.games[self.stat.process_game_id].time_limit:
+                response, is_last_session = unfinished_process(
+                    self.games, self.stat, duration
+                )  # processing game
 
         if response is None:
-            response = finished_process(self.games, self.stat, self.empty_messages, self.titles, is_last_session, durations) # finish processing game
+            response = finished_process(
+                self.games,
+                self.stat,
+                self.empty_messages,
+                self.titles,
+                is_last_session,
+                durations,
+            )  # finish processing game
 
         self.save_data()
         clear_selection(self.games)
@@ -94,18 +106,28 @@ class Main:
     def launch_queue(self):
         self.print_info()
         if self.stat.process_game_id == -1:
-            print("Добавление игры в очередь невозможно так как отсутствует запущенная игра")
+            print(
+                "Добавление игры в очередь невозможно так как отсутствует запущенная игра"
+            )
             return
 
         print()
         print("Добавление игры в очередь")
 
         queue_game_id = ""
-        if not select_game(self.games, self.stat, make_selection=False, allow_queue=False, allow_new_game=False):
+        if not select_game(
+            self.games,
+            self.stat,
+            make_selection=False,
+            allow_queue=False,
+            allow_new_game=False,
+        ):
             queue_game_id = input("Spin roulette or enter game id: ")
 
         if queue_game_id == "":
-            queue_game = select_game(self.games, self.stat, allow_queue=False, allow_new_game=False)
+            queue_game = select_game(
+                self.games, self.stat, allow_queue=False, allow_new_game=False
+            )
         else:
             queue_game = self.games[int(queue_game_id)]
             print(f"{color_hex(queue_game.name, queue_game.color)}")
@@ -126,11 +148,13 @@ class Main:
         input()
 
     def save_data(self):
-        with open(Path.joinpath(paths.root_dir, 'data.json'), 'r', encoding='utf-8') as file:
+        with open(
+            Path.joinpath(paths.root_dir, "data.json"), "r", encoding="utf-8"
+        ) as file:
             file = json.load(file)
             cache = file["cache"]
             stat_backup = file["stat_backup"]
-    
+
         data = {}
         data["stat"] = self.stat.__dict__
         data["stat_backup"] = stat_backup
@@ -138,13 +162,17 @@ class Main:
         data["empty_messages"] = [item.__dict__ for item in self.empty_messages]
         data["titles"] = [item.__dict__ for item in self.titles]
         data["cache"] = cache
-    
-        with open(Path.joinpath(paths.root_dir, 'data.json'), 'w', encoding='utf-8') as file:
+
+        with open(
+            Path.joinpath(paths.root_dir, "data.json"), "w", encoding="utf-8"
+        ) as file:
             json.dump(data, file, indent=4, ensure_ascii=False)
 
     def print_info(self, print_flag=True):
-        database_info.print_info(self.games, self.stat, self.titles, print_flag=print_flag)
-        
+        database_info.print_info(
+            self.games, self.stat, self.titles, print_flag=print_flag
+        )
+
 
 if __name__ == "__main__":
     main = Main()

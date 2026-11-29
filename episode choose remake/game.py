@@ -344,7 +344,7 @@ def finished_process(
             # TODO: автоматическое перемещение лишних видео
             exit()
         print("Добавить их к сумме?")
-        user_time = controls.get(prompt="Время: ")
+        user_time = controls.get({"W", "-"}, with_numbers=True, prompt="Время: ")
     else:
         user_time = "-"
 
