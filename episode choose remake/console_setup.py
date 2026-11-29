@@ -1,7 +1,8 @@
 import ctypes
-import os
+import subprocess
 
-def set_window_pos(icon_path, title, x, y, width, height):
+
+def set_window_pos(icon_path: str, title: str, x: int, y: int, width: int, height: int):
     user32 = ctypes.windll.user32
     kernel32 = ctypes.windll.kernel32
 
@@ -16,14 +17,7 @@ def set_window_pos(icon_path, title, x, y, width, height):
     # Загружаем иконку из файла
     IMAGE_ICON = 1
     LR_LOADFROMFILE = 0x00000010
-    hicon = user32.LoadImageW(
-        0,
-        icon_path,
-        IMAGE_ICON,
-        256,
-        256,
-        LR_LOADFROMFILE
-    )
+    hicon = user32.LoadImageW(0, icon_path, IMAGE_ICON, 256, 256, LR_LOADFROMFILE)
 
     WM_SETICON = 0x0080
     ICON_SMALL = 0
@@ -34,7 +28,8 @@ def set_window_pos(icon_path, title, x, y, width, height):
     # Для панели задач
     user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon)
 
-def set_title(title="Episode Chooser"):
+
+def set_title(title: str = "Episode Chooser"):
     user32 = ctypes.windll.user32
     kernel32 = ctypes.windll.kernel32
     hwnd = kernel32.GetConsoleWindow()
@@ -42,5 +37,7 @@ def set_title(title="Episode Chooser"):
 
 
 def main():
-    set_window_pos(r"..\Visual Elements\icon-square.ico", "Episode Chooser", 472, 276, 374, 444)
-    os.system('mode con: cols=60 lines=35')
+    set_window_pos(
+        r"..\Visual Elements\icon-square.ico", "Episode Chooser", 472, 276, 374, 444
+    )
+    subprocess.run("mode con: cols=60 lines=35")
