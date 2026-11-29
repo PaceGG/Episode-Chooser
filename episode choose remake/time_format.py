@@ -22,7 +22,7 @@ from math import ceil
 from time import strftime, localtime, mktime, strptime, time, gmtime
 
 
-def time_format(minutes):
+def time_format(minutes: int) -> str:
     """134 -> 02:34 (134)"""
     minutes = ceil(minutes)
     return f"{minutes // 60:02}:{minutes % 60:02} ({minutes})"

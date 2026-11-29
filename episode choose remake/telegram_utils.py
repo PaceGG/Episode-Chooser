@@ -17,14 +17,16 @@ chat_id = os.getenv("TELEGRAM_CHAT_ID")
 
 TIMEOUT = 2  # секунд
 
+
 @telegram_delay
-def send_message(text: str):
+def send_message(text: str) -> int:
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     params = {"chat_id": chat_id, "text": text}
     response = requests.post(url, params=params, timeout=TIMEOUT)
     response_data: dict = response.json()
-    message_id = response_data.get('result', {}).get('message_id')
+    message_id = response_data.get("result", {}).get("message_id")
     return message_id
+
 
 @telegram_delay
 def send_image(image_path: Path, caption=None):
@@ -34,8 +36,9 @@ def send_image(image_path: Path, caption=None):
         params = {"chat_id": chat_id, "caption": caption}
         response = requests.post(url, files=files, params=params, timeout=TIMEOUT)
     response_data: dict = response.json()
-    message_id = response_data.get('result', {}).get('message_id')
+    message_id = response_data.get("result", {}).get("message_id")
     return message_id
+
 
 @in_thread
 @telegram_delay
@@ -50,24 +53,19 @@ def edit_message(new_text, message_id=1208):
     response = requests.post(url, params=params, timeout=TIMEOUT)
     return response.json()
 
+
 @in_thread
 @telegram_delay
 def edit_caption(new_caption, message_id):
     url = f"https://api.telegram.org/bot{bot_token}/editMessageCaption"
-    params = {
-        "chat_id": chat_id,
-        "message_id": message_id,
-        "caption": new_caption
-    }
+    params = {"chat_id": chat_id, "message_id": message_id, "caption": new_caption}
     response = requests.post(url, params=params, timeout=TIMEOUT)
     return response.json()
 
+
 @telegram_delay
-def delete_message(message_id):
+def delete_message(message_id: int):
     url = f"https://api.telegram.org/bot{bot_token}/deleteMessage"
-    params = {
-        "chat_id": chat_id,
-        "message_id": message_id
-    }
+    params = {"chat_id": chat_id, "message_id": message_id}
     response = requests.post(url, params=params, timeout=TIMEOUT)
     return response.json()
