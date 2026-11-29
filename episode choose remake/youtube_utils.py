@@ -61,7 +61,7 @@ class Title:
         self.episode = episode
         self.is_final = is_final
 
-    def get_title(self, time=None):
+    def get_title(self, time: float | None = None):
         if self.episode == -1:
             self.episode = -2
             return f"{get_time(time)}"
