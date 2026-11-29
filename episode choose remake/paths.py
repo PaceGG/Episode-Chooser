@@ -1,17 +1,26 @@
 import json
 from pathlib import Path
+from typing import TypedDict
 
 project_dir = Path(__file__).resolve().parent.parent
 root_dir = Path(__file__).resolve().parent
 site_db_path = Path.joinpath(project_dir, "react-remake\\db.json")
 
 import local_data
+
 games_dir = local_data.games_dir
 video_dir = local_data.video_dir
 
 
+class ShowcaseDict(TypedDict):
+    name: str
+    extraName: str
+    color: str
+    disabled: bool
+
+
 with open(site_db_path, encoding="utf-8") as file:
-    showcase: list[dict] = json.load(file)["showcase"]
+    showcase: list[ShowcaseDict] = json.load(file)["showcase"]
 
 game_names: list[str] = [game["name"] for game in showcase]
 extra_names: list[str] = [game["extraName"] for game in showcase]
