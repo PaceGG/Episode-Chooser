@@ -1244,6 +1244,12 @@
         el.adjInput.addEventListener("input", () => {
           el.adjInput.value = el.adjInput.value.replace(/[^0-9]/g, "");
         });
+        el.adjInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.keyCode === 13) {
+            e.preventDefault();
+            el.adjInput.blur();
+          }
+        });
 
         el.roundDown.addEventListener("click", () => roundTo("down"));
         el.roundUp.addEventListener("click", () => roundTo("up"));
