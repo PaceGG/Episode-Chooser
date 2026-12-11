@@ -4,13 +4,20 @@
 import React from "react";
 import styled from "styled-components";
 import { useStopwatchTicker } from "@/providers/StopwatchTickerContext";
-import { useAppDispatch } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store";
 import { openSessionModal } from "@/store/slices/ui.slice";
 
-const ChipButton = styled.button<{
+interface ChipButtonProps {
   $progress: number;
   $overtime: boolean;
-}>`
+  $running: boolean;
+}
+
+const ChipButton = styled.button.attrs<ChipButtonProps>(({ $progress }) => ({
+  style: {
+    "--progress": `${$progress}%`,
+  } as React.CSSProperties,
+}))<ChipButtonProps>`
   position: relative;
   width: 100%;
   border: 1px solid transparent;
@@ -38,10 +45,11 @@ const ChipButton = styled.button<{
     content: "";
     position: absolute;
     inset: 0;
-    width: ${({ $progress }) => `${$progress}%`};
-    transition:
-      width 0.3s linear,
-      background 0.25s ease;
+    width: var(--progress, 0%);
+    transition: ${({ $running }) =>
+      $running
+        ? "background 0.25s ease"
+        : "width 0.25s ease, background 0.25s ease"};
     pointer-events: none;
     z-index: 0;
     ${({ theme, $overtime }) =>
@@ -73,6 +81,7 @@ const ChipValue = styled.span`
 
 export function SessionChip() {
   const dispatch = useAppDispatch();
+  const isRunning = useAppSelector((state) => state.stopwatch.running);
   const { hasStarted, sessionProgressPercent, sessionDiffMinutes, isOvertime } =
     useStopwatchTicker();
 
@@ -90,6 +99,7 @@ export function SessionChip() {
       data-overtime={isOvertime}
       $progress={sessionProgressPercent}
       $overtime={isOvertime}
+      $running={isRunning}
       onClick={() => dispatch(openSessionModal())}
       title="Изменить длительность сессии"
     >
