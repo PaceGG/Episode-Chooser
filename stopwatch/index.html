@@ -1015,8 +1015,9 @@
           } else {
             state.laps = [];
             state.startOffsetMs = 0;
+            const base = state.accumulated;
+            state.startedAt = now() - base;
             state.accumulated = 0;
-            state.startedAt = now();
             state.running = true;
             state.paused = false;
             saveState();
