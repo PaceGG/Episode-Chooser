@@ -3,21 +3,12 @@
 
 import React from "react";
 import styled from "styled-components";
+import { useSmoothedProgress } from "@/hooks/useSmoothedProgress";
 import { useStopwatchTicker } from "@/providers/StopwatchTickerContext";
-import { useAppDispatch, useAppSelector } from "@/store";
+import { useAppDispatch } from "@/store";
 import { openSessionModal } from "@/store/slices/ui.slice";
 
-interface ChipButtonProps {
-  $progress: number;
-  $overtime: boolean;
-  $running: boolean;
-}
-
-const ChipButton = styled.button.attrs<ChipButtonProps>(({ $progress }) => ({
-  style: {
-    "--progress": `${$progress}%`,
-  } as React.CSSProperties,
-}))<ChipButtonProps>`
+const ChipContainer = styled.div`
   position: relative;
   width: 100%;
   border: 1px solid transparent;
@@ -41,28 +32,29 @@ const ChipButton = styled.button.attrs<ChipButtonProps>(({ $progress }) => ({
     transform: scale(0.98);
   }
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: var(--progress, 0%);
-    transition: ${({ $running }) =>
-      $running
-        ? "background 0.25s ease"
-        : "width 0.25s ease, background 0.25s ease"};
-    pointer-events: none;
-    z-index: 0;
-    ${({ theme, $overtime }) =>
-      $overtime
-        ? theme.mixins.sessionChipOvertimeProgress
-        : theme.mixins.sessionChipProgress}
-  }
-
-  &::after {
-    ${({ theme }) => theme.mixins.sessionChipOverlay}
-  }
-
   ${({ theme }) => theme.mixins.sessionChip}
+`;
+
+const ProgressFill = styled.span<{ $overtime: boolean }>`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.25s ease;
+
+  ${({ theme, $overtime }) =>
+    $overtime
+      ? theme.mixins.sessionChipOvertimeProgress
+      : theme.mixins.sessionChipProgress}
+`;
+
+const ChipOverlay = styled.span`
+  pointer-events: none;
+  ${({ theme }) => theme.mixins.sessionChipOverlay}
 `;
 
 const ChipLabel = styled.span`
@@ -81,9 +73,10 @@ const ChipValue = styled.span`
 
 export function SessionChip() {
   const dispatch = useAppDispatch();
-  const isRunning = useAppSelector((state) => state.stopwatch.running);
   const { hasStarted, sessionProgressPercent, sessionDiffMinutes, isOvertime } =
     useStopwatchTicker();
+
+  const progressFillRef = useSmoothedProgress(sessionProgressPercent);
 
   let formattedDiff = "—";
   if (hasStarted) {
@@ -93,18 +86,26 @@ export function SessionChip() {
     else formattedDiff = `${sessionDiffMinutes} мин`;
   }
 
+  const handleOpen = () => dispatch(openSessionModal());
+
   return (
-    <ChipButton
-      type="button"
+    <ChipContainer
+      role="button"
+      tabIndex={0}
       data-overtime={isOvertime}
-      $progress={sessionProgressPercent}
-      $overtime={isOvertime}
-      $running={isRunning}
-      onClick={() => dispatch(openSessionModal())}
+      onClick={handleOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleOpen();
+        }
+      }}
       title="Изменить длительность сессии"
     >
+      <ProgressFill ref={progressFillRef} $overtime={isOvertime} />
+      <ChipOverlay />
       <ChipLabel>Время контента:</ChipLabel>
       <ChipValue data-overtime={isOvertime}>{formattedDiff}</ChipValue>
-    </ChipButton>
+    </ChipContainer>
   );
 }
