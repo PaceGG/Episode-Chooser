@@ -143,44 +143,78 @@
         min-height: 1.1em;
       }
 
+      /* Session chip: wider, clickable, progress background */
       .session-bar {
         display: flex;
-        gap: 10px;
         justify-content: center;
         align-items: center;
         margin-top: 22px;
         flex-wrap: wrap;
       }
       .session-chip {
+        position: relative;
+        min-width: 220px;
+        width: 100%;
+        max-width: 340px;
         background: var(--surface);
         border: 1px solid #232326;
         border-radius: 999px;
-        padding: 10px 18px;
-        font-size: 14px;
+        padding: 12px 22px;
+        font-size: 15px;
         font-variant-numeric: tabular-nums;
         color: var(--text-dim);
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-      }
-      .session-chip .val.neg {
-        color: #f87171;
-      }
-      .session-chip .val.pos {
-        color: #4ade80;
-      }
-      .session-edit {
-        background: none;
-        border: 1px solid #232326;
-        color: var(--text-dim);
-        border-radius: 999px;
-        padding: 8px 14px;
-        font-size: 13px;
+        overflow: hidden;
         cursor: pointer;
-        font-family: inherit;
+        transition:
+          transform 0.08s,
+          border-color 0.15s;
       }
-      .session-edit:active {
-        background: var(--surface-2);
+      .session-chip:active {
+        transform: scale(0.98);
+      }
+      .session-chip::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: var(--progress, 0%);
+        background: linear-gradient(
+          90deg,
+          rgba(59, 130, 246, 0.55),
+          rgba(96, 165, 250, 0.55)
+        );
+        transition:
+          width 0.3s linear,
+          background 0.25s;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .session-chip.overtime::before {
+        background: linear-gradient(
+          90deg,
+          rgba(239, 68, 68, 0.6),
+          rgba(248, 113, 113, 0.6)
+        );
+      }
+      .session-chip .label,
+      .session-chip .val {
+        position: relative;
+        z-index: 1;
+      }
+      .session-chip .val {
+        font-weight: 600;
+        color: var(--accent-soft);
+        transition: color 0.2s;
+      }
+      .session-chip.overtime .val {
+        color: #fca5a5;
+      }
+      .session-chip .val.pos,
+      .session-chip .val.neg {
+        color: inherit;
       }
 
       .start-panel {
@@ -626,10 +660,14 @@
       <div class="total-minutes" id="totalMinutes"></div>
 
       <div class="session-bar">
-        <div class="session-chip">
-          До конца: <span class="val" id="sessionRemaining">—</span>
+        <div
+          class="session-chip"
+          id="sessionChip"
+          title="Изменить длительность сессии"
+        >
+          <span class="label">До конца:</span>
+          <span class="val" id="sessionRemaining">—</span>
         </div>
-        <button class="session-edit" id="editSession">Изменить</button>
       </div>
 
       <div class="start-panel" id="startPanel">
@@ -873,8 +911,8 @@
           lapTime: document.getElementById("lapTime"),
           totalTime: document.getElementById("totalTime"),
           totalMinutes: document.getElementById("totalMinutes"),
+          sessionChip: document.getElementById("sessionChip"),
           sessionRemaining: document.getElementById("sessionRemaining"),
-          editSession: document.getElementById("editSession"),
           startPanel: document.getElementById("startPanel"),
           startHours: document.getElementById("startHours"),
           startMinutes: document.getElementById("startMinutes"),
@@ -934,6 +972,7 @@
             el.totalMinutes.textContent = "";
           }
 
+          // Session chip: remaining time + progress background
           const sessionMs = effectiveSessionMs();
           const diffMs = total - sessionMs;
           const diffMin = roundHalfAwayFromZero(diffMs / 60000);
@@ -942,14 +981,18 @@
           else if (diffMin > 0) valStr = `+${diffMin} мин`;
           else valStr = `${diffMin} мин`;
           el.sessionRemaining.textContent = hasStarted ? valStr : "—";
-          el.sessionRemaining.classList.toggle(
-            "pos",
-            diffMin > 0 && hasStarted,
-          );
-          el.sessionRemaining.classList.toggle(
-            "neg",
-            diffMin < 0 && hasStarted,
-          );
+
+          // Progress: how much of the session is used (0..100)
+          let progress = 0;
+          if (hasStarted && sessionMs > 0) {
+            progress = Math.min(100, (total / sessionMs) * 100);
+          }
+          el.sessionChip.style.setProperty("--progress", progress + "%");
+
+          const overtime = hasStarted && diffMin > 0;
+          el.sessionChip.classList.toggle("overtime", overtime);
+          el.sessionRemaining.classList.toggle("pos", false);
+          el.sessionRemaining.classList.toggle("neg", false);
 
           el.startPanel.classList.toggle("show", isIdle);
 
@@ -976,7 +1019,9 @@
             el.icoPause.style.display = "none";
           }
 
-          el.adjustPanel.classList.toggle("show", isPaused);
+          // Adjust panel: visible whenever time is not 0 (running OR paused)
+          el.adjustPanel.classList.toggle("show", hasStarted);
+
           renderLaps();
           updateBadge(total);
         }
@@ -1139,16 +1184,18 @@
           if (isNaN(v) || v < 0) return 0;
           return v;
         }
+        // Allow nudging whenever time is not zero (running OR paused)
         function nudge(deltaMin) {
-          if (state.running) return;
+          if (!state.running && !state.paused) return;
           const sign = deltaMin >= 0 ? 1 : -1;
           const ms = Math.abs(deltaMin) * 60000;
           setElapsed(elapsedMs() + sign * ms);
           saveState();
           render();
         }
+        // Allow rounding whenever time is not zero (running OR paused)
         function roundTo(dir) {
-          if (state.running) return;
+          if (!state.running && !state.paused) return;
           const total = elapsedMs();
           const minutes = total / 60000;
           const targetMin =
@@ -1315,7 +1362,7 @@
         el.btnLap.addEventListener("click", actionLap);
         el.btnReset.addEventListener("click", actionReset);
         el.btnCopy.addEventListener("click", actionCopy);
-        el.editSession.addEventListener("click", openSessionModal);
+        el.sessionChip.addEventListener("click", openSessionModal);
         el.sessionCancel.addEventListener("click", closeSessionModal);
         el.sessionSave.addEventListener("click", saveSession);
         el.sessionInput.addEventListener("keydown", (e) => {
@@ -1392,7 +1439,6 @@
         /* =========================================================
      PWA: icons generated at runtime via canvas -> dataURL,
      manifest + service worker injected via Blob URLs.
-     Ничего не нужно класть отдельными файлами рядом.
      ========================================================= */
 
         // --- Icon generator ---
@@ -1402,11 +1448,9 @@
           c.height = size;
           const ctx = c.getContext("2d");
 
-          // Background: solid black, rounded mask handled by OS if maskable
           ctx.fillStyle = "#000000";
           ctx.fillRect(0, 0, size, size);
 
-          // Blue circle ring
           const cx = size / 2,
             cy = size / 2;
           const r = size * 0.34;
@@ -1416,7 +1460,6 @@
           ctx.arc(cx, cy, r, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Tick marks at 12/3/6/9
           ctx.strokeStyle = "#60a5fa";
           ctx.lineWidth = size * 0.035;
           ctx.lineCap = "round";
@@ -1429,8 +1472,7 @@
             ctx.stroke();
           });
 
-          // Hand pointing up-right (like ~2 o'clock)
-          const angle = -Math.PI / 3; // -60deg
+          const angle = -Math.PI / 3;
           ctx.strokeStyle = "#f5f5f7";
           ctx.lineWidth = size * 0.045;
           ctx.lineCap = "round";
@@ -1442,7 +1484,6 @@
           );
           ctx.stroke();
 
-          // Center dot
           ctx.fillStyle = "#f5f5f7";
           ctx.beginPath();
           ctx.arc(cx, cy, size * 0.035, 0, Math.PI * 2);
@@ -1454,7 +1495,6 @@
         const icon192 = drawIcon(192);
         const icon512 = drawIcon(512);
         const icon180 = drawIcon(180);
-        // maskable: same but with extra padding so icon is safe inside a circle
         function drawMaskable(size) {
           const c = document.createElement("canvas");
           c.width = size;
@@ -1462,13 +1502,11 @@
           const ctx = c.getContext("2d");
           ctx.fillStyle = "#000000";
           ctx.fillRect(0, 0, size, size);
-          // draw inner scaled icon
           const inner = document.createElement("canvas");
           inner.width = size;
           inner.height = size;
           const ictx = inner.getContext("2d");
           const pad = size * 0.12;
-          // Recreate simple ring centered, scaled to fit
           const cx = size / 2,
             cy = size / 2;
           const r = size * 0.3;
@@ -1508,10 +1546,8 @@
         }
         const iconMaskable = drawMaskable(512);
 
-        // Set apple touch icon
         document.getElementById("appleIcon").setAttribute("href", icon180);
 
-        // --- Manifest via blob ---
         const manifest = {
           name: "Секундомер",
           short_name: "Секундомер",
@@ -1553,17 +1589,7 @@
         linkManifest.href = manifestURL;
         document.head.appendChild(linkManifest);
 
-        // --- Service worker via blob ---
-        // Service workers normally cannot be blob URL in Chrome, but data: URL doesn't
-        // work either. So we try to register a blob URL, and if it fails we silently
-        // fall back — the PWA still installs (installability mostly needs manifest
-        // + fetch handler; without SW Chrome may show "Add to Home Screen" as a
-        // shortcut rather than full install).
-        //
-        // Practical approach: try registering 'sw.js' — if the hosting supports it.
-        // Also, if the document is served from file://, registration will fail.
         if ("serviceWorker" in navigator) {
-          // Best effort: an inline-blob SW
           const swCode = `
       const CACHE = 'stopwatch-v12';
       self.addEventListener('install', e => {
@@ -1573,7 +1599,6 @@
         e.waitUntil(self.clients.claim());
       });
       self.addEventListener('fetch', e => {
-        // Network-first; fallback to cache
         e.respondWith(
           fetch(e.request).then(r => {
             const clone = r.clone();
@@ -1585,12 +1610,11 @@
     `;
           const swBlob = new Blob([swCode], { type: "application/javascript" });
           const swURL = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swURL, { scope: "./" }).catch(() => {
-            // Swallow — PWA still works, just no offline cache.
-          });
+          navigator.serviceWorker
+            .register(swURL, { scope: "./" })
+            .catch(() => {});
         }
 
-        // --- Install prompt ---
         let deferredPrompt = null;
         window.addEventListener("beforeinstallprompt", (e) => {
           e.preventDefault();
