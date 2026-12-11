@@ -1,928 +1,1621 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Секундомер</title>
-<style>
-  :root {
-    --bg: #000;
-    --surface: #101012;
-    --surface-2: #1a1a1d;
-    --accent: #3b82f6;
-    --accent-soft: #60a5fa;
-    --text: #f5f5f7;
-    --text-dim: #8a8a8e;
-    --danger: #ef4444;
-    --radius: 24px;
-    --lap-row-h: 42px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; height: 100%;
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overflow: hidden; user-select: none;
-  }
-  body { display: flex; flex-direction: column; height: 100dvh; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Секундомер</title>
 
-  .topbar {
-    display: flex; justify-content: flex-end;
-    padding: 12px 16px 0;
-    padding-top: calc(12px + env(safe-area-inset-top));
-    flex-shrink: 0;
-  }
-  .btn-icon {
-    width: 48px; height: 48px; border-radius: 50%;
-    background: var(--surface-2); border: 1px solid #2a2a2e;
-    color: var(--text-dim);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: transform .08s, background .15s;
-  }
-  .btn-icon:active { transform: scale(.94); background: #26262a; }
-  .btn-icon svg { width: 20px; height: 20px; }
+    <!-- PWA -->
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Секундомер" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Секундомер с катами и сессиями" />
+    <link rel="apple-touch-icon" id="appleIcon" />
 
-  .main-display {
-    flex: 1 1 auto; display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    padding: 8px 20px; min-height: 0;
-    overflow-y: auto;
-  }
-  .lap-label {
-    font-size: 14px; letter-spacing: 2px; text-transform: uppercase;
-    color: var(--accent-soft); margin-bottom: 6px; font-weight: 600;
-    min-height: 18px;
-  }
-  .lap-time {
-    font-size: clamp(56px, 20vw, 96px);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -2px; line-height: 1;
-    color: var(--text); text-align: center; white-space: nowrap;
-    transition: color .2s;
-  }
-  .lap-time.paused { color: var(--text-dim); }
+    <style>
+      :root {
+        --bg: #000;
+        --surface: #101012;
+        --surface-2: #1a1a1d;
+        --accent: #3b82f6;
+        --accent-soft: #60a5fa;
+        --text: #f5f5f7;
+        --text-dim: #8a8a8e;
+        --danger: #ef4444;
+        --radius: 24px;
+        --lap-row-h: 42px;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        overflow: hidden;
+        user-select: none;
+        overscroll-behavior: none;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
 
-  .total-time {
-    margin-top: 14px;
-    font-size: clamp(18px, 5vw, 24px);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-dim);
-    text-align: center; min-height: 1.2em; white-space: nowrap;
-  }
-  .total-minutes {
-    margin-top: 4px;
-    font-size: clamp(13px, 3.6vw, 15px);
-    font-variant-numeric: tabular-nums;
-    color: #555;
-    text-align: center; min-height: 1.1em;
-  }
+      .topbar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 12px 16px 0;
+        padding-top: calc(12px + env(safe-area-inset-top));
+        flex-shrink: 0;
+      }
+      .btn-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        border: 1px solid #2a2a2e;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition:
+          transform 0.08s,
+          background 0.15s;
+      }
+      .btn-icon:active {
+        transform: scale(0.94);
+        background: #26262a;
+      }
+      .btn-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+      .btn-icon.hidden {
+        display: none;
+      }
 
-  .session-bar {
-    display: flex; gap: 10px; justify-content: center;
-    align-items: center; margin-top: 22px; flex-wrap: wrap;
-  }
-  .session-chip {
-    background: var(--surface); border: 1px solid #232326;
-    border-radius: 999px; padding: 10px 18px;
-    font-size: 14px; font-variant-numeric: tabular-nums;
-    color: var(--text-dim);
-    display: flex; align-items: center; gap: 8px;
-  }
-  .session-chip .val.neg { color: #f87171; }
-  .session-chip .val.pos { color: #4ade80; }
-  .session-edit {
-    background: none; border: 1px solid #232326; color: var(--text-dim);
-    border-radius: 999px; padding: 8px 14px; font-size: 13px;
-    cursor: pointer; font-family: inherit;
-  }
-  .session-edit:active { background: var(--surface-2); }
+      .main-display {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 20px;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .lap-label {
+        font-size: 14px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--accent-soft);
+        margin-bottom: 6px;
+        font-weight: 600;
+        min-height: 18px;
+      }
+      .lap-time {
+        font-size: clamp(56px, 20vw, 96px);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -2px;
+        line-height: 1;
+        color: var(--text);
+        text-align: center;
+        white-space: nowrap;
+        transition: color 0.2s;
+      }
+      .lap-time.paused {
+        color: var(--text-dim);
+      }
 
-  .start-panel {
-    margin-top: 20px;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    max-width: 340px;
-  }
-  .start-panel.show { display: flex; }
-  .start-inputs {
-    display: flex; align-items: center; gap: 6px;
-    width: 100%;
-  }
-  .start-field {
-    flex: 1;
-    background: var(--bg);
-    border: 1px solid #2a2a2e; border-radius: 14px;
-    padding: 12px 0; font-size: 22px; color: var(--text);
-    font-family: inherit; text-align: center;
-    font-variant-numeric: tabular-nums; font-weight: 400;
-    outline: none; min-width: 0;
-  }
-  .start-field:focus { border-color: var(--accent); }
-  .start-sep {
-    color: var(--text-dim); font-size: 22px; font-weight: 400;
-    padding: 0 2px;
-  }
-  .start-hint {
-    font-size: 11px; color: var(--text-dim);
-    letter-spacing: 1px; text-transform: uppercase;
-  }
+      .total-time {
+        margin-top: 14px;
+        font-size: clamp(18px, 5vw, 24px);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-dim);
+        text-align: center;
+        min-height: 1.2em;
+        white-space: nowrap;
+      }
+      .total-minutes {
+        margin-top: 4px;
+        font-size: clamp(13px, 3.6vw, 15px);
+        font-variant-numeric: tabular-nums;
+        color: #555;
+        text-align: center;
+        min-height: 1.1em;
+      }
 
-  .adjust-panel {
-    margin-top: 20px;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    max-width: 360px;
-  }
-  .adjust-panel.show { display: flex; }
-  .adjust-row { display: flex; align-items: center; gap: 10px; width: 100%; }
-  .adj-btn {
-    width: 52px; height: 52px; flex: 0 0 52px; border-radius: 50%;
-    background: var(--surface-2); border: 1px solid #2a2a2e;
-    color: var(--text); font-size: 24px; font-weight: 300;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; font-family: inherit;
-    transition: transform .08s, background .15s;
-  }
-  .adj-btn:active { transform: scale(.92); background: #26262a; }
-  .adj-input-wrap { flex: 1; }
-  .adj-input {
-    width: 100%; background: var(--bg);
-    border: 1px solid #2a2a2e; border-radius: 16px;
-    padding: 14px; font-size: 22px; color: var(--text);
-    font-family: inherit; text-align: center;
-    font-variant-numeric: tabular-nums; font-weight: 400;
-    outline: none;
-  }
-  .adj-input:focus { border-color: var(--accent); }
-  .adj-hint { font-size: 12px; color: var(--text-dim); letter-spacing: .5px; }
-  .round-row { display: flex; gap: 10px; width: 100%; }
-  .round-btn {
-    flex: 1; background: var(--surface-2); border: 1px solid #2a2a2e;
-    color: var(--text); border-radius: 16px;
-    padding: 14px 0; font-size: 14px; font-weight: 600;
-    cursor: pointer; font-family: inherit;
-    transition: transform .08s, background .15s;
-  }
-  .round-btn:active { transform: scale(.97); background: #26262a; }
+      .session-bar {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        margin-top: 22px;
+        flex-wrap: wrap;
+      }
+      .session-chip {
+        background: var(--surface);
+        border: 1px solid #232326;
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .session-chip .val.neg {
+        color: #f87171;
+      }
+      .session-chip .val.pos {
+        color: #4ade80;
+      }
+      .session-edit {
+        background: none;
+        border: 1px solid #232326;
+        color: var(--text-dim);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .session-edit:active {
+        background: var(--surface-2);
+      }
 
-  .laps {
-    max-height: calc(var(--lap-row-h) * 4);
-    overflow-y: auto; padding: 0 20px;
-    scrollbar-width: thin; scrollbar-color: #333 transparent;
-    flex-shrink: 0;
-    transition: max-height .2s;
-  }
-  .laps::-webkit-scrollbar { width: 4px; }
-  .laps::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-  .lap-row {
-    display: grid; grid-template-columns: 46px 1fr 1fr;
-    align-items: center;
-    height: var(--lap-row-h);
-    padding: 0 6px;
-    border-bottom: 1px solid #1c1c1f;
-    font-variant-numeric: tabular-nums; font-size: 14px;
-  }
-  .lap-row .idx { color: var(--accent-soft); font-weight: 600; font-size: 12px; }
-  .lap-row .lapval { color: var(--text); }
-  .lap-row .totval { color: var(--text-dim); text-align: right; font-size: 13px; }
-  .lap-row .hdr {
-    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
-    color: #555; font-weight: 500;
-  }
-  .lap-row.best .lapval { color: #4ade80; }
-  .lap-row.worst .lapval { color: #f87171; }
-  .empty-laps {
-    text-align: center; color: #444; font-size: 13px;
-    padding: 24px 0; letter-spacing: 1px;
-  }
+      .start-panel {
+        margin-top: 20px;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        max-width: 340px;
+      }
+      .start-panel.show {
+        display: flex;
+      }
+      .start-inputs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+      }
+      .start-field {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid #2a2a2e;
+        border-radius: 14px;
+        padding: 12px 0;
+        font-size: 22px;
+        color: var(--text);
+        font-family: inherit;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        font-weight: 400;
+        outline: none;
+        min-width: 0;
+      }
+      .start-field:focus {
+        border-color: var(--accent);
+      }
+      .start-sep {
+        color: var(--text-dim);
+        font-size: 22px;
+        font-weight: 400;
+        padding: 0 2px;
+      }
+      .start-hint {
+        font-size: 11px;
+        color: var(--text-dim);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
 
-  .controls {
-    padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
-    display: flex; gap: 18px; justify-content: center; align-items: center;
-    flex-shrink: 0;
-  }
-  .btn-round {
-    width: 68px; height: 68px; border-radius: 50%; border: none;
-    background: var(--surface-2); color: var(--text);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    transition: transform .08s, background .15s, opacity .15s;
-  }
-  .btn-round:active:not(:disabled) { transform: scale(.94); }
-  .btn-round:disabled { opacity: .3; cursor: default; }
-  .btn-round svg { width: 28px; height: 28px; }
+      .adjust-panel {
+        margin-top: 20px;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        max-width: 360px;
+      }
+      .adjust-panel.show {
+        display: flex;
+      }
+      .adjust-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+      }
+      .adj-btn {
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        border: 1px solid #2a2a2e;
+        color: var(--text);
+        font-size: 24px;
+        font-weight: 300;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          transform 0.08s,
+          background 0.15s;
+      }
+      .adj-btn:active {
+        transform: scale(0.92);
+        background: #26262a;
+      }
+      .adj-input-wrap {
+        flex: 1;
+      }
+      .adj-input {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid #2a2a2e;
+        border-radius: 16px;
+        padding: 14px;
+        font-size: 22px;
+        color: var(--text);
+        font-family: inherit;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        font-weight: 400;
+        outline: none;
+      }
+      .adj-input:focus {
+        border-color: var(--accent);
+      }
+      .adj-hint {
+        font-size: 12px;
+        color: var(--text-dim);
+        letter-spacing: 0.5px;
+      }
+      .round-row {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+      }
+      .round-btn {
+        flex: 1;
+        background: var(--surface-2);
+        border: 1px solid #2a2a2e;
+        color: var(--text);
+        border-radius: 16px;
+        padding: 14px 0;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        transition:
+          transform 0.08s,
+          background 0.15s;
+      }
+      .round-btn:active {
+        transform: scale(0.97);
+        background: #26262a;
+      }
 
-  .btn-round.primary {
-    width: 96px; height: 96px;
-    background: var(--accent); color: #fff;
-  }
-  .btn-round.primary svg { width: 40px; height: 40px; }
-  .btn-round.primary:active:not(:disabled) { background: #2563eb; }
+      .laps {
+        max-height: calc(var(--lap-row-h) * 4);
+        overflow-y: auto;
+        padding: 0 20px;
+        scrollbar-width: thin;
+        scrollbar-color: #333 transparent;
+        flex-shrink: 0;
+        transition: max-height 0.2s;
+      }
+      .laps::-webkit-scrollbar {
+        width: 4px;
+      }
+      .laps::-webkit-scrollbar-thumb {
+        background: #333;
+        border-radius: 4px;
+      }
+      .lap-row {
+        display: grid;
+        grid-template-columns: 46px 1fr 1fr;
+        align-items: center;
+        height: var(--lap-row-h);
+        padding: 0 6px;
+        border-bottom: 1px solid #1c1c1f;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+      }
+      .lap-row .idx {
+        color: var(--accent-soft);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .lap-row .lapval {
+        color: var(--text);
+      }
+      .lap-row .totval {
+        color: var(--text-dim);
+        text-align: right;
+        font-size: 13px;
+      }
+      .lap-row .hdr {
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #555;
+        font-weight: 500;
+      }
+      .lap-row.best .lapval {
+        color: #4ade80;
+      }
+      .lap-row.worst .lapval {
+        color: #f87171;
+      }
+      .empty-laps {
+        text-align: center;
+        color: #444;
+        font-size: 13px;
+        padding: 24px 0;
+        letter-spacing: 1px;
+      }
 
-  .btn-round.danger {
-    color: var(--danger); background: transparent; border: 1px solid #3a1d1d;
-  }
-  .btn-round.danger:active:not(:disabled) { background: #1e1010; }
+      .controls {
+        padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+        display: flex;
+        gap: 18px;
+        justify-content: center;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .btn-round {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: none;
+        background: var(--surface-2);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition:
+          transform 0.08s,
+          background 0.15s,
+          opacity 0.15s;
+      }
+      .btn-round:active:not(:disabled) {
+        transform: scale(0.94);
+      }
+      .btn-round:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .btn-round svg {
+        width: 28px;
+        height: 28px;
+      }
 
-  .toast {
-    position: fixed; bottom: calc(120px + env(safe-area-inset-bottom));
-    left: 50%; transform: translateX(-50%) translateY(20px);
-    background: var(--accent); color: #fff;
-    padding: 12px 22px; border-radius: 999px;
-    font-size: 14px; font-weight: 600;
-    opacity: 0; pointer-events: none;
-    transition: opacity .25s, transform .25s;
-    z-index: 100; white-space: nowrap;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .btn-round.primary {
+        width: 96px;
+        height: 96px;
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-round.primary svg {
+        width: 40px;
+        height: 40px;
+      }
+      .btn-round.primary:active:not(:disabled) {
+        background: #2563eb;
+      }
 
-  .modal-backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,.7);
-    display: flex; align-items: center; justify-content: center;
-    padding: 24px;
-    opacity: 0; pointer-events: none;
-    transition: opacity .2s; z-index: 200;
-    backdrop-filter: blur(4px);
-  }
-  .modal-backdrop.show { opacity: 1; pointer-events: auto; }
-  .modal {
-    background: var(--surface); border: 1px solid #26262a;
-    border-radius: var(--radius); padding: 28px 24px;
-    width: 100%; max-width: 340px;
-  }
-  .modal h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
-  .modal p { margin: 0 0 20px; color: var(--text-dim); font-size: 13px; }
-  .modal input {
-    width: 100%; background: var(--bg);
-    border: 1px solid #2a2a2e; border-radius: 14px;
-    padding: 16px; font-size: 22px; color: var(--text);
-    font-family: inherit; text-align: center;
-    font-variant-numeric: tabular-nums; font-weight: 400; outline: none;
-  }
-  .modal input:focus { border-color: var(--accent); }
-  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
-  .modal-actions button {
-    flex: 1; padding: 14px 0; font-size: 15px; font-weight: 600;
-    border-radius: 16px; border: none; cursor: pointer; font-family: inherit;
-  }
-  .modal-actions .cancel { background: var(--surface-2); color: var(--text); border: 1px solid #2a2a2e; }
-  .modal-actions .save { background: var(--accent); color: #fff; }
+      .btn-round.danger {
+        color: var(--danger);
+        background: transparent;
+        border: 1px solid #3a1d1d;
+      }
+      .btn-round.danger:active:not(:disabled) {
+        background: #1e1010;
+      }
 
-  body.kb-open .laps { max-height: 0; overflow: hidden; }
-  body.kb-open .session-bar { margin-top: 10px; }
-  body.kb-open .start-panel { margin-top: 12px; }
-  body.kb-open .adjust-panel { margin-top: 12px; }
-  body.kb-open .lap-time { font-size: clamp(40px, 14vw, 64px); }
+      .toast {
+        position: fixed;
+        bottom: calc(120px + env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: var(--accent);
+        color: #fff;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+        z-index: 100;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
 
-  @media (max-height: 640px) {
-    .lap-time { font-size: clamp(44px, 16vw, 72px); }
-    .btn-round { width: 60px; height: 60px; }
-    .btn-round svg { width: 24px; height: 24px; }
-    .btn-round.primary { width: 84px; height: 84px; }
-    .btn-round.primary svg { width: 34px; height: 34px; }
-  }
-</style>
-</head>
-<body>
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+        z-index: 200;
+        backdrop-filter: blur(4px);
+      }
+      .modal-backdrop.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .modal {
+        background: var(--surface);
+        border: 1px solid #26262a;
+        border-radius: var(--radius);
+        padding: 28px 24px;
+        width: 100%;
+        max-width: 340px;
+      }
+      .modal h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .modal p {
+        margin: 0 0 20px;
+        color: var(--text-dim);
+        font-size: 13px;
+      }
+      .modal input {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid #2a2a2e;
+        border-radius: 14px;
+        padding: 16px;
+        font-size: 22px;
+        color: var(--text);
+        font-family: inherit;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        font-weight: 400;
+        outline: none;
+      }
+      .modal input:focus {
+        border-color: var(--accent);
+      }
+      .modal-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .modal-actions button {
+        flex: 1;
+        padding: 14px 0;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 16px;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .modal-actions .cancel {
+        background: var(--surface-2);
+        color: var(--text);
+        border: 1px solid #2a2a2e;
+      }
+      .modal-actions .save {
+        background: var(--accent);
+        color: #fff;
+      }
 
-<div class="topbar">
-  <button class="btn-icon" id="btnCopy" title="Копировать JSON">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="9" y="9" width="13" height="13" rx="2"/>
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-    </svg>
-  </button>
-</div>
+      body.kb-open .laps {
+        max-height: 0;
+        overflow: hidden;
+      }
+      body.kb-open .session-bar {
+        margin-top: 10px;
+      }
+      body.kb-open .start-panel {
+        margin-top: 12px;
+      }
+      body.kb-open .adjust-panel {
+        margin-top: 12px;
+      }
+      body.kb-open .lap-time {
+        font-size: clamp(40px, 14vw, 64px);
+      }
 
-<div class="main-display">
-  <div class="lap-label" id="lapLabel"></div>
-  <div class="lap-time" id="lapTime">00:00</div>
-  <div class="total-time" id="totalTime"></div>
-  <div class="total-minutes" id="totalMinutes"></div>
-
-  <div class="session-bar">
-    <div class="session-chip">
-      До конца: <span class="val" id="sessionRemaining">—</span>
+      @media (max-height: 640px) {
+        .lap-time {
+          font-size: clamp(44px, 16vw, 72px);
+        }
+        .btn-round {
+          width: 60px;
+          height: 60px;
+        }
+        .btn-round svg {
+          width: 24px;
+          height: 24px;
+        }
+        .btn-round.primary {
+          width: 84px;
+          height: 84px;
+        }
+        .btn-round.primary svg {
+          width: 34px;
+          height: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <button
+        class="btn-icon hidden"
+        id="btnInstall"
+        title="Установить приложение"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3v12" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+      </button>
+      <button class="btn-icon" id="btnCopy" title="Копировать JSON">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
     </div>
-    <button class="session-edit" id="editSession">Изменить</button>
-  </div>
 
-  <div class="start-panel" id="startPanel">
-    <div class="start-inputs">
-      <input type="text" inputmode="numeric" pattern="[0-9]*" class="start-field"
-             id="startHours" placeholder="00" maxlength="3">
-      <span class="start-sep">:</span>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" class="start-field"
-             id="startMinutes" placeholder="00" maxlength="2">
-      <span class="start-sep">:</span>
-      <input type="text" inputmode="numeric" pattern="[0-9]*" class="start-field"
-             id="startSeconds" placeholder="00" maxlength="2">
-    </div>
-    <div class="start-hint">Время начала · ЧЧ : ММ : СС</div>
-  </div>
+    <div class="main-display">
+      <div class="lap-label" id="lapLabel"></div>
+      <div class="lap-time" id="lapTime">00:00</div>
+      <div class="total-time" id="totalTime"></div>
+      <div class="total-minutes" id="totalMinutes"></div>
 
-  <div class="adjust-panel" id="adjustPanel">
-    <div class="adjust-row">
-      <button class="adj-btn" id="adjMinus">−</button>
-      <div class="adj-input-wrap">
-        <input type="text" inputmode="numeric" pattern="[0-9]*" class="adj-input" id="adjInput" value="1">
+      <div class="session-bar">
+        <div class="session-chip">
+          До конца: <span class="val" id="sessionRemaining">—</span>
+        </div>
+        <button class="session-edit" id="editSession">Изменить</button>
       </div>
-      <button class="adj-btn" id="adjPlus">+</button>
+
+      <div class="start-panel" id="startPanel">
+        <div class="start-inputs">
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            class="start-field"
+            id="startHours"
+            placeholder="00"
+            maxlength="3"
+          />
+          <span class="start-sep">:</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            class="start-field"
+            id="startMinutes"
+            placeholder="00"
+            maxlength="2"
+          />
+          <span class="start-sep">:</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            class="start-field"
+            id="startSeconds"
+            placeholder="00"
+            maxlength="2"
+          />
+        </div>
+        <div class="start-hint">Время начала · ЧЧ : ММ : СС</div>
+      </div>
+
+      <div class="adjust-panel" id="adjustPanel">
+        <div class="adjust-row">
+          <button class="adj-btn" id="adjMinus">−</button>
+          <div class="adj-input-wrap">
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              class="adj-input"
+              id="adjInput"
+              value="1"
+            />
+          </div>
+          <button class="adj-btn" id="adjPlus">+</button>
+        </div>
+        <div class="adj-hint">Минуты для сдвига</div>
+        <div class="round-row">
+          <button class="round-btn" id="roundDown">Округлить вниз</button>
+          <button class="round-btn" id="roundUp">Округлить вверх</button>
+        </div>
+      </div>
     </div>
-    <div class="adj-hint">Минуты для сдвига</div>
-    <div class="round-row">
-      <button class="round-btn" id="roundDown">Округлить вниз</button>
-      <button class="round-btn" id="roundUp">Округлить вверх</button>
+
+    <div class="laps" id="lapsList">
+      <div class="empty-laps" id="emptyLaps">НЕТ КАТОВ</div>
     </div>
-  </div>
-</div>
 
-<div class="laps" id="lapsList">
-  <div class="empty-laps" id="emptyLaps">НЕТ КАТОВ</div>
-</div>
+    <div class="controls">
+      <button class="btn-round danger" id="btnReset" disabled title="Сброс">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 6h18" />
+          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
+      </button>
 
-<div class="controls">
-  <button class="btn-round danger" id="btnReset" disabled title="Сброс">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"/>
-      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-      <line x1="10" y1="11" x2="10" y2="17"/>
-      <line x1="14" y1="11" x2="14" y2="17"/>
-    </svg>
-  </button>
+      <button class="btn-round primary" id="btnStart" title="Старт">
+        <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <svg
+          id="icoPause"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          style="display: none"
+        >
+          <rect x="6" y="5" width="4" height="14" rx="1" />
+          <rect x="14" y="5" width="4" height="14" rx="1" />
+        </svg>
+      </button>
 
-  <button class="btn-round primary" id="btnStart" title="Старт">
-    <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M8 5v14l11-7z"/>
-    </svg>
-    <svg id="icoPause" viewBox="0 0 24 24" fill="currentColor" style="display:none">
-      <rect x="6" y="5" width="4" height="14" rx="1"/>
-      <rect x="14" y="5" width="4" height="14" rx="1"/>
-    </svg>
-  </button>
-
-  <button class="btn-round" id="btnLap" disabled title="Кат">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2" y="4" width="20" height="16" rx="2"/>
-      <line x1="6" y1="4" x2="6" y2="8"/>
-      <line x1="6" y1="12" x2="6" y2="16"/>
-      <line x1="6" y1="20" x2="6" y2="20"/>
-      <line x1="18" y1="4" x2="18" y2="8"/>
-      <line x1="18" y1="12" x2="18" y2="16"/>
-      <line x1="18" y1="20" x2="18" y2="20"/>
-      <line x1="2" y1="8" x2="22" y2="8"/>
-      <line x1="2" y1="16" x2="22" y2="16"/>
-    </svg>
-  </button>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal">
-    <h3>Длительность сессии</h3>
-    <p>Минуты</p>
-    <input type="text" inputmode="numeric" pattern="[0-9]*" id="sessionInput">
-    <div class="modal-actions">
-      <button class="cancel" id="sessionCancel">Отмена</button>
-      <button class="save" id="sessionSave">Сохранить</button>
+      <button class="btn-round" id="btnLap" disabled title="Кат">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <line x1="6" y1="4" x2="6" y2="8" />
+          <line x1="6" y1="12" x2="6" y2="16" />
+          <line x1="6" y1="20" x2="6" y2="20" />
+          <line x1="18" y1="4" x2="18" y2="8" />
+          <line x1="18" y1="12" x2="18" y2="16" />
+          <line x1="18" y1="20" x2="18" y2="20" />
+          <line x1="2" y1="8" x2="22" y2="8" />
+          <line x1="2" y1="16" x2="22" y2="16" />
+        </svg>
+      </button>
     </div>
-  </div>
-</div>
 
-<script>
-(() => {
-  'use strict';
+    <div class="toast" id="toast"></div>
 
-  const STORAGE_KEY = 'stopwatch_oneui_v11';
-  const DEFAULT_SESSION_MIN = 40;
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <h3>Длительность сессии</h3>
+        <p>Минуты</p>
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="sessionInput"
+        />
+        <div class="modal-actions">
+          <button class="cancel" id="sessionCancel">Отмена</button>
+          <button class="save" id="sessionSave">Сохранить</button>
+        </div>
+      </div>
+    </div>
 
-  function defaultState() {
-    return {
-      startedAt: null,      // unix ms when current running segment started
-      accumulated: 0,       // ms accumulated while paused
-      startOffsetMs: 0,     // how much "previous time" was set at start
-      running: false,
-      paused: false,
-      laps: [],
-      sessionMinutes: DEFAULT_SESSION_MIN
-    };
-  }
+    <script>
+      (() => {
+        "use strict";
 
-  let state = loadState();
+        const STORAGE_KEY = "stopwatch_oneui_v12";
+        const DEFAULT_SESSION_MIN = 40;
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      const s = JSON.parse(raw);
-      if (typeof s.accumulated !== 'number') s.accumulated = 0;
-      if (typeof s.startOffsetMs !== 'number') s.startOffsetMs = 0;
-      if (!Array.isArray(s.laps)) s.laps = [];
-      if (typeof s.sessionMinutes !== 'number' || s.sessionMinutes <= 0)
-        s.sessionMinutes = DEFAULT_SESSION_MIN;
-      return Object.assign(defaultState(), s);
-    } catch (e) { return defaultState(); }
-  }
+        function defaultState() {
+          return {
+            startedAt: null,
+            accumulated: 0,
+            startOffsetMs: 0,
+            running: false,
+            paused: false,
+            laps: [],
+            sessionMinutes: DEFAULT_SESSION_MIN,
+          };
+        }
 
-  function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-  }
+        let state = loadState();
 
-  const now = () => Date.now();
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return defaultState();
+            const s = JSON.parse(raw);
+            if (typeof s.accumulated !== "number") s.accumulated = 0;
+            if (typeof s.startOffsetMs !== "number") s.startOffsetMs = 0;
+            if (!Array.isArray(s.laps)) s.laps = [];
+            if (typeof s.sessionMinutes !== "number" || s.sessionMinutes <= 0)
+              s.sessionMinutes = DEFAULT_SESSION_MIN;
+            return Object.assign(defaultState(), s);
+          } catch (e) {
+            return defaultState();
+          }
+        }
 
-  function elapsedMs() {
-    if (state.running && state.startedAt) {
-      return Math.max(0, state.accumulated + (now() - state.startedAt));
-    }
-    return Math.max(0, state.accumulated);
-  }
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {}
+        }
 
-  function currentLapMs() {
-    const total = elapsedMs();
-    const last = state.laps.length ? state.laps[state.laps.length - 1].total : 0;
-    return Math.max(0, total - last);
-  }
+        const now = () => Date.now();
 
-  function fmt(ms, showHours = false) {
-    if (ms < 0) ms = 0;
-    const totalSec = Math.floor(ms / 1000);
-    const sec = totalSec % 60;
-    const totalMin = Math.floor(totalSec / 60);
-    const min = totalMin % 60;
-    const hrs = Math.floor(totalMin / 60);
-    const p = (n, l = 2) => String(n).padStart(l, '0');
-    if (hrs > 0 || showHours) return `${p(hrs)}:${p(min)}:${p(sec)}`;
-    return `${p(min)}:${p(sec)}`;
-  }
+        function elapsedMs() {
+          if (state.running && state.startedAt) {
+            return Math.max(0, state.accumulated + (now() - state.startedAt));
+          }
+          return Math.max(0, state.accumulated);
+        }
 
-  function fmtTotalMinutes(ms) {
-    const minutes = ms / 60000;
-    const rounded = minutes >= 0 ? Math.round(minutes) : -Math.round(-minutes);
-    return `${rounded} мин`;
-  }
+        function currentLapMs() {
+          const total = elapsedMs();
+          const last = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          return Math.max(0, total - last);
+        }
 
-  function roundHalfAwayFromZero(x) {
-    return x >= 0 ? Math.round(x) : -Math.round(-x);
-  }
+        function fmt(ms, showHours = false) {
+          if (ms < 0) ms = 0;
+          const totalSec = Math.floor(ms / 1000);
+          const sec = totalSec % 60;
+          const totalMin = Math.floor(totalSec / 60);
+          const min = totalMin % 60;
+          const hrs = Math.floor(totalMin / 60);
+          const p = (n, l = 2) => String(n).padStart(l, "0");
+          if (hrs > 0 || showHours) return `${p(hrs)}:${p(min)}:${p(sec)}`;
+          return `${p(min)}:${p(sec)}`;
+        }
 
-  function setElapsed(targetMs) {
-    targetMs = Math.max(0, Math.round(targetMs));
-    if (state.running) {
-      state.startedAt = now() - targetMs;
-      state.accumulated = 0;
-    } else {
-      state.accumulated = targetMs;
-    }
-    while (state.laps.length && state.laps[state.laps.length - 1].total > targetMs) {
-      state.laps.pop();
-    }
-  }
+        function fmtTotalMinutes(ms) {
+          const minutes = ms / 60000;
+          const rounded =
+            minutes >= 0 ? Math.round(minutes) : -Math.round(-minutes);
+          return `${rounded} мин`;
+        }
 
-  // Effective session duration = sessionMinutes * (laps + 1 current)
-  function effectiveSessionMs() {
-    const slots = state.laps.length + 1;
-    return state.sessionMinutes * 60 * 1000 * slots;
-  }
+        function roundHalfAwayFromZero(x) {
+          return x >= 0 ? Math.round(x) : -Math.round(-x);
+        }
 
-  const el = {
-    lapLabel: document.getElementById('lapLabel'),
-    lapTime: document.getElementById('lapTime'),
-    totalTime: document.getElementById('totalTime'),
-    totalMinutes: document.getElementById('totalMinutes'),
-    sessionRemaining: document.getElementById('sessionRemaining'),
-    editSession: document.getElementById('editSession'),
-    startPanel: document.getElementById('startPanel'),
-    startHours: document.getElementById('startHours'),
-    startMinutes: document.getElementById('startMinutes'),
-    startSeconds: document.getElementById('startSeconds'),
-    adjustPanel: document.getElementById('adjustPanel'),
-    adjInput: document.getElementById('adjInput'),
-    adjMinus: document.getElementById('adjMinus'),
-    adjPlus: document.getElementById('adjPlus'),
-    roundDown: document.getElementById('roundDown'),
-    roundUp: document.getElementById('roundUp'),
-    lapsList: document.getElementById('lapsList'),
-    btnStart: document.getElementById('btnStart'),
-    btnReset: document.getElementById('btnReset'),
-    btnLap: document.getElementById('btnLap'),
-    btnCopy: document.getElementById('btnCopy'),
-    icoPlay: document.getElementById('icoPlay'),
-    icoPause: document.getElementById('icoPause'),
-    toast: document.getElementById('toast'),
-    modalBackdrop: document.getElementById('modalBackdrop'),
-    sessionInput: document.getElementById('sessionInput'),
-    sessionCancel: document.getElementById('sessionCancel'),
-    sessionSave: document.getElementById('sessionSave')
-  };
+        function setElapsed(targetMs) {
+          targetMs = Math.max(0, Math.round(targetMs));
+          if (state.running) {
+            state.startedAt = now() - targetMs;
+            state.accumulated = 0;
+          } else {
+            state.accumulated = targetMs;
+          }
+          while (
+            state.laps.length &&
+            state.laps[state.laps.length - 1].total > targetMs
+          ) {
+            state.laps.pop();
+          }
+        }
 
-  let rafId = null;
-  let lastLapsSignature = '';
+        function effectiveSessionMs() {
+          const slots = state.laps.length + 1;
+          return state.sessionMinutes * 60 * 1000 * slots;
+        }
 
-  function render() {
-    const total = elapsedMs();
-    const isPaused = state.paused && !state.running;
-    const isIdle = !state.running && !state.paused && total === 0 && state.laps.length === 0;
-    const hasStarted = !isIdle;
-    const hasLaps = state.laps.length > 0;
+        const el = {
+          lapLabel: document.getElementById("lapLabel"),
+          lapTime: document.getElementById("lapTime"),
+          totalTime: document.getElementById("totalTime"),
+          totalMinutes: document.getElementById("totalMinutes"),
+          sessionRemaining: document.getElementById("sessionRemaining"),
+          editSession: document.getElementById("editSession"),
+          startPanel: document.getElementById("startPanel"),
+          startHours: document.getElementById("startHours"),
+          startMinutes: document.getElementById("startMinutes"),
+          startSeconds: document.getElementById("startSeconds"),
+          adjustPanel: document.getElementById("adjustPanel"),
+          adjInput: document.getElementById("adjInput"),
+          adjMinus: document.getElementById("adjMinus"),
+          adjPlus: document.getElementById("adjPlus"),
+          roundDown: document.getElementById("roundDown"),
+          roundUp: document.getElementById("roundUp"),
+          lapsList: document.getElementById("lapsList"),
+          btnStart: document.getElementById("btnStart"),
+          btnReset: document.getElementById("btnReset"),
+          btnLap: document.getElementById("btnLap"),
+          btnCopy: document.getElementById("btnCopy"),
+          btnInstall: document.getElementById("btnInstall"),
+          icoPlay: document.getElementById("icoPlay"),
+          icoPause: document.getElementById("icoPause"),
+          toast: document.getElementById("toast"),
+          modalBackdrop: document.getElementById("modalBackdrop"),
+          sessionInput: document.getElementById("sessionInput"),
+          sessionCancel: document.getElementById("sessionCancel"),
+          sessionSave: document.getElementById("sessionSave"),
+        };
 
-    const lapMs = currentLapMs();
-    el.lapTime.textContent = fmt(lapMs, false);
-    el.lapTime.classList.toggle('paused', isPaused);
+        let rafId = null;
+        let lastLapsSignature = "";
 
-    if (hasLaps) {
-      el.lapLabel.textContent = `КАТ ${state.laps.length + 1}`;
-    } else if (hasStarted) {
-      el.lapLabel.textContent = 'ТЕКУЩИЙ КАТ';
-    } else {
-      el.lapLabel.textContent = '';
-    }
+        function render() {
+          const total = elapsedMs();
+          const isPaused = state.paused && !state.running;
+          const isIdle =
+            !state.running &&
+            !state.paused &&
+            total === 0 &&
+            state.laps.length === 0;
+          const hasStarted = !isIdle;
+          const hasLaps = state.laps.length > 0;
 
-    if (hasLaps) {
-      el.totalTime.textContent = `Общее: ${fmt(total, true)}`;
-      el.totalMinutes.textContent = fmtTotalMinutes(total);
-    } else {
-      el.totalTime.textContent = '';
-      el.totalMinutes.textContent = '';
-    }
+          const lapMs = currentLapMs();
+          el.lapTime.textContent = fmt(lapMs, false);
+          el.lapTime.classList.toggle("paused", isPaused);
 
-    const sessionMs = effectiveSessionMs();
-    const diffMs = total - sessionMs;
-    const diffMin = roundHalfAwayFromZero(diffMs / 60000);
-    let valStr;
-    if (diffMin === 0) valStr = '0 мин';
-    else if (diffMin > 0) valStr = `+${diffMin} мин`;
-    else valStr = `${diffMin} мин`;
-    el.sessionRemaining.textContent = hasStarted ? valStr : '—';
-    el.sessionRemaining.classList.toggle('pos', diffMin > 0 && hasStarted);
-    el.sessionRemaining.classList.toggle('neg', diffMin < 0 && hasStarted);
+          if (hasLaps) {
+            el.lapLabel.textContent = `КАТ ${state.laps.length + 1}`;
+          } else if (hasStarted) {
+            el.lapLabel.textContent = "ТЕКУЩИЙ КАТ";
+          } else {
+            el.lapLabel.textContent = "";
+          }
 
-    el.startPanel.classList.toggle('show', isIdle);
+          if (hasLaps) {
+            el.totalTime.textContent = `Общее: ${fmt(total, true)}`;
+            el.totalMinutes.textContent = fmtTotalMinutes(total);
+          } else {
+            el.totalTime.textContent = "";
+            el.totalMinutes.textContent = "";
+          }
 
-    const lapTimeForButton = currentLapMs();
-    const canLap = !isIdle && lapTimeForButton > 0;
+          const sessionMs = effectiveSessionMs();
+          const diffMs = total - sessionMs;
+          const diffMin = roundHalfAwayFromZero(diffMs / 60000);
+          let valStr;
+          if (diffMin === 0) valStr = "0 мин";
+          else if (diffMin > 0) valStr = `+${diffMin} мин`;
+          else valStr = `${diffMin} мин`;
+          el.sessionRemaining.textContent = hasStarted ? valStr : "—";
+          el.sessionRemaining.classList.toggle(
+            "pos",
+            diffMin > 0 && hasStarted,
+          );
+          el.sessionRemaining.classList.toggle(
+            "neg",
+            diffMin < 0 && hasStarted,
+          );
 
-    if (isIdle) {
-      el.btnStart.disabled = false;
-      el.btnReset.disabled = true;
-      el.btnLap.disabled = true;
-      el.icoPlay.style.display = '';
-      el.icoPause.style.display = 'none';
-    } else if (state.running) {
-      el.btnStart.disabled = false;
-      el.btnReset.disabled = true;
-      el.btnLap.disabled = !canLap;
-      el.icoPlay.style.display = 'none';
-      el.icoPause.style.display = '';
-    } else {
-      el.btnStart.disabled = false;
-      el.btnReset.disabled = false;
-      el.btnLap.disabled = !canLap;
-      el.icoPlay.style.display = '';
-      el.icoPause.style.display = 'none';
-    }
+          el.startPanel.classList.toggle("show", isIdle);
 
-    el.adjustPanel.classList.toggle('show', isPaused);
-    renderLaps();
-  }
+          const lapTimeForButton = currentLapMs();
+          const canLap = !isIdle && lapTimeForButton > 0;
 
-  function renderLaps() {
-    const laps = state.laps;
-    const sig = laps.map(l => l.total).join(',') + '|' + state.running + state.paused;
-    if (sig === lastLapsSignature) return;
-    lastLapsSignature = sig;
+          if (isIdle) {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = true;
+            el.btnLap.disabled = true;
+            el.icoPlay.style.display = "";
+            el.icoPause.style.display = "none";
+          } else if (state.running) {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = true;
+            el.btnLap.disabled = !canLap;
+            el.icoPlay.style.display = "none";
+            el.icoPause.style.display = "";
+          } else {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = false;
+            el.btnLap.disabled = !canLap;
+            el.icoPlay.style.display = "";
+            el.icoPause.style.display = "none";
+          }
 
-    if (laps.length === 0) {
-      el.lapsList.innerHTML = '<div class="empty-laps">НЕТ КАТОВ</div>';
-      return;
-    }
+          el.adjustPanel.classList.toggle("show", isPaused);
+          renderLaps();
+          updateBadge(total);
+        }
 
-    let best = -1, worst = -1;
-    if (laps.length > 1) {
-      let bestV = Infinity, worstV = -Infinity;
-      laps.forEach((l, i) => {
-        if (l.time < bestV) { bestV = l.time; best = i; }
-        if (l.time > worstV) { worstV = l.time; worst = i; }
-      });
-    }
+        function renderLaps() {
+          const laps = state.laps;
+          const sig =
+            laps.map((l) => l.total).join(",") +
+            "|" +
+            state.running +
+            state.paused;
+          if (sig === lastLapsSignature) return;
+          lastLapsSignature = sig;
 
-    let html = `
+          if (laps.length === 0) {
+            el.lapsList.innerHTML = '<div class="empty-laps">НЕТ КАТОВ</div>';
+            return;
+          }
+
+          let best = -1,
+            worst = -1;
+          if (laps.length > 1) {
+            let bestV = Infinity,
+              worstV = -Infinity;
+            laps.forEach((l, i) => {
+              if (l.time < bestV) {
+                bestV = l.time;
+                best = i;
+              }
+              if (l.time > worstV) {
+                worstV = l.time;
+                worst = i;
+              }
+            });
+          }
+
+          let html = `
       <div class="lap-row">
         <div class="hdr">№</div>
         <div class="hdr">КАТ</div>
         <div class="hdr" style="text-align:right">ОБЩЕЕ</div>
       </div>`;
-    for (let i = laps.length - 1; i >= 0; i--) {
-      const l = laps[i];
-      const cls = i === best ? 'best' : i === worst ? 'worst' : '';
-      html += `
+          for (let i = laps.length - 1; i >= 0; i--) {
+            const l = laps[i];
+            const cls = i === best ? "best" : i === worst ? "worst" : "";
+            html += `
         <div class="lap-row ${cls}">
-          <div class="idx">${String(i + 1).padStart(2, '0')}</div>
+          <div class="idx">${String(i + 1).padStart(2, "0")}</div>
           <div class="lapval">${fmt(l.time, false)}</div>
           <div class="totval">${fmt(l.total, true)}</div>
         </div>`;
-    }
-    el.lapsList.innerHTML = html;
-  }
+          }
+          el.lapsList.innerHTML = html;
+        }
 
-  function tick() {
-    render();
-    if (state.running) rafId = requestAnimationFrame(tick);
-    else rafId = null;
-  }
-  function startLoop() { if (rafId == null) rafId = requestAnimationFrame(tick); }
+        function tick() {
+          render();
+          if (state.running) rafId = requestAnimationFrame(tick);
+          else rafId = null;
+        }
+        function startLoop() {
+          if (rafId == null) rafId = requestAnimationFrame(tick);
+        }
 
-  function readStartOffsetMs() {
-    const h = parseInt(el.startHours.value, 10) || 0;
-    const m = parseInt(el.startMinutes.value, 10) || 0;
-    const s = parseInt(el.startSeconds.value, 10) || 0;
-    return ((h * 3600 + m * 60 + s) * 1000);
-  }
+        // ===== PWA badge (Badging API where supported) =====
+        let lastBadgeMin = null;
+        function updateBadge(totalMs) {
+          if (!("setAppBadge" in navigator)) return;
+          const hasLaps = state.laps.length > 0;
+          if (!hasLaps) {
+            if (lastBadgeMin !== null) {
+              try {
+                navigator.clearAppBadge();
+              } catch (e) {}
+              lastBadgeMin = null;
+            }
+            return;
+          }
+          const min = Math.round(totalMs / 60000);
+          if (min === lastBadgeMin) return;
+          lastBadgeMin = min;
+          try {
+            navigator.setAppBadge(min);
+          } catch (e) {}
+        }
 
-  function actionStartPause() {
-    if (state.running) {
-      state.accumulated = elapsedMs();
-      state.startedAt = null;
-      state.running = false;
-      state.paused = true;
-      saveState();
-      render();
-    } else if (state.paused) {
-      state.startedAt = now() - state.accumulated;
-      state.accumulated = 0;
-      state.running = true;
-      state.paused = false;
-      saveState();
-      render();
-      startLoop();
-    } else {
-      const offsetMs = readStartOffsetMs();
-      state.laps = [];
-      state.startOffsetMs = offsetMs;
-      state.accumulated = 0;
-      state.startedAt = now() - offsetMs;
-      state.running = true;
-      state.paused = false;
-      el.startHours.value = '';
-      el.startMinutes.value = '';
-      el.startSeconds.value = '';
-      el.startHours.blur();
-      saveState();
-      lastLapsSignature = '';
-      render();
-      startLoop();
-    }
-  }
+        function readStartOffsetMs() {
+          const h = parseInt(el.startHours.value, 10) || 0;
+          const m = parseInt(el.startMinutes.value, 10) || 0;
+          const s = parseInt(el.startSeconds.value, 10) || 0;
+          return (h * 3600 + m * 60 + s) * 1000;
+        }
 
-  function actionLap() {
-    if (!state.running && !state.paused) return;
-    const total = elapsedMs();
-    const last = state.laps.length ? state.laps[state.laps.length - 1].total : 0;
-    const lapTime = total - last;
-    if (lapTime <= 0) return;
-    state.laps.push({ time: lapTime, total: total });
-    saveState();
-    render();
-  }
+        function actionStartPause() {
+          if (state.running) {
+            state.accumulated = elapsedMs();
+            state.startedAt = null;
+            state.running = false;
+            state.paused = true;
+            saveState();
+            render();
+          } else if (state.paused) {
+            state.startedAt = now() - state.accumulated;
+            state.accumulated = 0;
+            state.running = true;
+            state.paused = false;
+            saveState();
+            render();
+            startLoop();
+          } else {
+            const offsetMs = readStartOffsetMs();
+            state.laps = [];
+            state.startOffsetMs = offsetMs;
+            state.accumulated = 0;
+            state.startedAt = now() - offsetMs;
+            state.running = true;
+            state.paused = false;
+            el.startHours.value = "";
+            el.startMinutes.value = "";
+            el.startSeconds.value = "";
+            el.startHours.blur();
+            saveState();
+            lastLapsSignature = "";
+            render();
+            startLoop();
+          }
+        }
 
-  function actionReset() {
-    if (state.running) return;
-    const keepSession = state.sessionMinutes;
-    state = defaultState();
-    state.sessionMinutes = keepSession;
-    saveState();
-    lastLapsSignature = '';
-    render();
-  }
+        function actionLap() {
+          if (!state.running && !state.paused) return;
+          const total = elapsedMs();
+          const last = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          const lapTime = total - last;
+          if (lapTime <= 0) return;
+          state.laps.push({ time: lapTime, total: total });
+          saveState();
+          render();
+        }
 
-  function getAdjMinutes() {
-    const v = parseInt(el.adjInput.value, 10);
-    if (isNaN(v) || v < 0) return 0;
-    return v;
-  }
-  function nudge(deltaMin) {
-    if (state.running) return;
-    const sign = deltaMin >= 0 ? 1 : -1;
-    const ms = Math.abs(deltaMin) * 60000;
-    setElapsed(elapsedMs() + sign * ms);
-    saveState();
-    render();
-  }
-  function roundTo(dir) {
-    if (state.running) return;
-    const total = elapsedMs();
-    const minutes = total / 60000;
-    const targetMin = dir === 'up' ? Math.ceil(minutes) : Math.floor(minutes);
-    setElapsed(targetMin * 60000);
-    saveState();
-    render();
-  }
+        function actionReset() {
+          if (state.running) return;
+          const keepSession = state.sessionMinutes;
+          state = defaultState();
+          state.sessionMinutes = keepSession;
+          saveState();
+          lastLapsSignature = "";
+          if ("clearAppBadge" in navigator) {
+            try {
+              navigator.clearAppBadge();
+            } catch (e) {}
+          }
+          lastBadgeMin = null;
+          render();
+        }
 
-  function buildExport() {
-    const total = elapsedMs();
-    const nowTs = now();
+        function getAdjMinutes() {
+          const v = parseInt(el.adjInput.value, 10);
+          if (isNaN(v) || v < 0) return 0;
+          return v;
+        }
+        function nudge(deltaMin) {
+          if (state.running) return;
+          const sign = deltaMin >= 0 ? 1 : -1;
+          const ms = Math.abs(deltaMin) * 60000;
+          setElapsed(elapsedMs() + sign * ms);
+          saveState();
+          render();
+        }
+        function roundTo(dir) {
+          if (state.running) return;
+          const total = elapsedMs();
+          const minutes = total / 60000;
+          const targetMin =
+            dir === "up" ? Math.ceil(minutes) : Math.floor(minutes);
+          setElapsed(targetMin * 60000);
+          saveState();
+          render();
+        }
 
-    // Per-lap committed data (snapshot as stored)
-    const lapsOut = state.laps.map((l, i) => ({
-      index: i + 1,
-      lapMs: l.time,
-      lapFormatted: fmt(l.time),
-      totalMs: l.total,
-      totalFormatted: fmt(l.total, true),
-      current: false
-    }));
+        function buildExport() {
+          const total = elapsedMs();
+          const nowTs = now();
 
-    // Virtual "current" lap
-    const lastTotal = state.laps.length ? state.laps[state.laps.length - 1].total : 0;
-    const curLapMs = total - lastTotal;
-    let hasVirtual = false;
-    if (curLapMs > 0 || state.laps.length === 0) {
-      hasVirtual = true;
-      lapsOut.push({
-        index: lapsOut.length + 1,
-        lapMs: curLapMs,
-        lapFormatted: fmt(curLapMs),
-        totalMs: total,
-        totalFormatted: fmt(total, true),
-        current: true
+          const lapsOut = state.laps.map((l, i) => ({
+            index: i + 1,
+            lapMs: l.time,
+            lapFormatted: fmt(l.time),
+            totalMs: l.total,
+            totalFormatted: fmt(l.total, true),
+            current: false,
+          }));
+
+          const lastTotal = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          const curLapMs = total - lastTotal;
+          if (curLapMs > 0 || state.laps.length === 0) {
+            lapsOut.push({
+              index: lapsOut.length + 1,
+              lapMs: curLapMs,
+              lapFormatted: fmt(curLapMs),
+              totalMs: total,
+              totalFormatted: fmt(total, true),
+              current: true,
+            });
+          }
+
+          let bestIndex = null,
+            worstIndex = null;
+          if (state.laps.length > 1) {
+            let bV = Infinity,
+              wV = -Infinity;
+            state.laps.forEach((l, i) => {
+              if (l.time < bV) {
+                bV = l.time;
+                bestIndex = i + 1;
+              }
+              if (l.time > wV) {
+                wV = l.time;
+                worstIndex = i + 1;
+              }
+            });
+          }
+
+          const sessionMs = effectiveSessionMs();
+          const diffMs = total - sessionMs;
+          const diffMin = roundHalfAwayFromZero(diffMs / 60000);
+          const startUnixMs = nowTs - total;
+
+          return {
+            checkKey: "episode_chooser",
+            generatedAt: new Date(nowTs).toISOString(),
+
+            startUnixMs,
+            startIso: new Date(startUnixMs).toISOString(),
+            startOffsetMs: state.startOffsetMs,
+            startOffsetFormatted: fmt(state.startOffsetMs, true),
+
+            totalMs: total,
+            totalFormatted: fmt(total, true),
+            totalMinutes: Math.round(total / 60000),
+
+            running: state.running,
+            paused: state.paused,
+            state: state.running ? "running" : state.paused ? "paused" : "idle",
+
+            sessionMinutes: state.sessionMinutes,
+            sessionSlots: state.laps.length + 1,
+            sessionMs,
+            sessionFormatted: fmt(sessionMs, true),
+            sessionRemainingMs: diffMs,
+            sessionRemainingMinutes: diffMin,
+            sessionRemainingFormatted:
+              diffMin === 0
+                ? "0 мин"
+                : diffMin > 0
+                  ? `+${diffMin} мин`
+                  : `${diffMin} мин`,
+
+            lapCount: lapsOut.length,
+            committedLapCount: state.laps.length,
+            currentLapMs: curLapMs,
+            currentLapFormatted: fmt(curLapMs),
+            bestLapIndex: bestIndex,
+            worstLapIndex: worstIndex,
+            laps: lapsOut,
+          };
+        }
+
+        async function actionCopy() {
+          const json = JSON.stringify(buildExport(), null, 2);
+          let ok = false;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(json);
+              ok = true;
+            }
+          } catch (e) {}
+          if (!ok) {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = json;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              ok = true;
+            } catch (e) {}
+          }
+          showToast(ok ? "JSON скопирован" : "Не удалось скопировать");
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(
+            () => el.toast.classList.remove("show"),
+            1800,
+          );
+        }
+
+        function openSessionModal() {
+          if (state.running) {
+            showToast("Сначала пауза");
+            return;
+          }
+          el.sessionInput.value = state.sessionMinutes;
+          el.modalBackdrop.classList.add("show");
+          setTimeout(() => {
+            el.sessionInput.focus();
+            el.sessionInput.select();
+          }, 100);
+        }
+        function closeSessionModal() {
+          el.modalBackdrop.classList.remove("show");
+        }
+        function saveSession() {
+          const v = parseInt(el.sessionInput.value, 10);
+          if (isNaN(v) || v <= 0) {
+            showToast("Введите число > 0");
+            return;
+          }
+          state.sessionMinutes = v;
+          saveState();
+          render();
+          closeSessionModal();
+        }
+
+        el.btnStart.addEventListener("click", actionStartPause);
+        el.btnLap.addEventListener("click", actionLap);
+        el.btnReset.addEventListener("click", actionReset);
+        el.btnCopy.addEventListener("click", actionCopy);
+        el.editSession.addEventListener("click", openSessionModal);
+        el.sessionCancel.addEventListener("click", closeSessionModal);
+        el.sessionSave.addEventListener("click", saveSession);
+        el.sessionInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") saveSession();
+        });
+        el.modalBackdrop.addEventListener("click", (e) => {
+          if (e.target === el.modalBackdrop) closeSessionModal();
+        });
+
+        el.adjMinus.addEventListener("click", () => nudge(-getAdjMinutes()));
+        el.adjPlus.addEventListener("click", () => nudge(+getAdjMinutes()));
+        el.adjInput.addEventListener("input", () => {
+          el.adjInput.value = el.adjInput.value.replace(/[^0-9]/g, "");
+        });
+
+        [el.startHours, el.startMinutes, el.startSeconds].forEach((inp) => {
+          inp.addEventListener("input", () => {
+            inp.value = inp.value.replace(/[^0-9]/g, "");
+          });
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              actionStartPause();
+            }
+          });
+        });
+
+        el.roundDown.addEventListener("click", () => roundTo("down"));
+        el.roundUp.addEventListener("click", () => roundTo("up"));
+
+        document.addEventListener("keydown", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            actionStartPause();
+          } else if (e.key === "l" || e.key === "L") {
+            if (!el.btnLap.disabled) actionLap();
+          } else if (e.key === "r" || e.key === "R") actionReset();
+        });
+
+        if (window.visualViewport) {
+          const vv = window.visualViewport;
+          const updateKb = () => {
+            const shrunk = window.innerHeight - vv.height > 120;
+            document.body.classList.toggle("kb-open", shrunk);
+          };
+          vv.addEventListener("resize", updateKb);
+          vv.addEventListener("scroll", updateKb);
+        }
+
+        document.addEventListener("dblclick", (e) => e.preventDefault(), {
+          passive: false,
+        });
+        window.addEventListener("beforeunload", saveState);
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) {
+            if (state.running && rafId == null) startLoop();
+            render();
+          }
+        });
+
+        if (state.running && state.startedAt) {
+          if (typeof state.startedAt !== "number" || state.startedAt > now()) {
+            state.running = false;
+            state.startedAt = null;
+            state.paused = state.accumulated > 0;
+            saveState();
+          }
+        }
+        lastLapsSignature = "";
+        render();
+        if (state.running) startLoop();
+
+        /* =========================================================
+     PWA: icons generated at runtime via canvas -> dataURL,
+     manifest + service worker injected via Blob URLs.
+     Ничего не нужно класть отдельными файлами рядом.
+     ========================================================= */
+
+        // --- Icon generator ---
+        function drawIcon(size) {
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+
+          // Background: solid black, rounded mask handled by OS if maskable
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, size, size);
+
+          // Blue circle ring
+          const cx = size / 2,
+            cy = size / 2;
+          const r = size * 0.34;
+          ctx.lineWidth = size * 0.055;
+          ctx.strokeStyle = "#3b82f6";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Tick marks at 12/3/6/9
+          ctx.strokeStyle = "#60a5fa";
+          ctx.lineWidth = size * 0.035;
+          ctx.lineCap = "round";
+          const tickR0 = r * 0.72,
+            tickR1 = r * 0.92;
+          [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((a) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * tickR0, cy + Math.sin(a) * tickR0);
+            ctx.lineTo(cx + Math.cos(a) * tickR1, cy + Math.sin(a) * tickR1);
+            ctx.stroke();
+          });
+
+          // Hand pointing up-right (like ~2 o'clock)
+          const angle = -Math.PI / 3; // -60deg
+          ctx.strokeStyle = "#f5f5f7";
+          ctx.lineWidth = size * 0.045;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(
+            cx + Math.cos(angle) * r * 0.72,
+            cy + Math.sin(angle) * r * 0.72,
+          );
+          ctx.stroke();
+
+          // Center dot
+          ctx.fillStyle = "#f5f5f7";
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.035, 0, Math.PI * 2);
+          ctx.fill();
+
+          return c.toDataURL("image/png");
+        }
+
+        const icon192 = drawIcon(192);
+        const icon512 = drawIcon(512);
+        const icon180 = drawIcon(180);
+        // maskable: same but with extra padding so icon is safe inside a circle
+        function drawMaskable(size) {
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, size, size);
+          // draw inner scaled icon
+          const inner = document.createElement("canvas");
+          inner.width = size;
+          inner.height = size;
+          const ictx = inner.getContext("2d");
+          const pad = size * 0.12;
+          // Recreate simple ring centered, scaled to fit
+          const cx = size / 2,
+            cy = size / 2;
+          const r = size * 0.3;
+          ictx.lineWidth = size * 0.05;
+          ictx.strokeStyle = "#3b82f6";
+          ictx.beginPath();
+          ictx.arc(cx, cy, r, 0, Math.PI * 2);
+          ictx.stroke();
+          ictx.strokeStyle = "#60a5fa";
+          ictx.lineWidth = size * 0.03;
+          ictx.lineCap = "round";
+          const tR0 = r * 0.72,
+            tR1 = r * 0.92;
+          [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((a) => {
+            ictx.beginPath();
+            ictx.moveTo(cx + Math.cos(a) * tR0, cy + Math.sin(a) * tR0);
+            ictx.lineTo(cx + Math.cos(a) * tR1, cy + Math.sin(a) * tR1);
+            ictx.stroke();
+          });
+          const angle = -Math.PI / 3;
+          ictx.strokeStyle = "#f5f5f7";
+          ictx.lineWidth = size * 0.04;
+          ictx.lineCap = "round";
+          ictx.beginPath();
+          ictx.moveTo(cx, cy);
+          ictx.lineTo(
+            cx + Math.cos(angle) * r * 0.72,
+            cy + Math.sin(angle) * r * 0.72,
+          );
+          ictx.stroke();
+          ictx.fillStyle = "#f5f5f7";
+          ictx.beginPath();
+          ictx.arc(cx, cy, size * 0.03, 0, Math.PI * 2);
+          ictx.fill();
+          ctx.drawImage(inner, 0, 0);
+          return c.toDataURL("image/png");
+        }
+        const iconMaskable = drawMaskable(512);
+
+        // Set apple touch icon
+        document.getElementById("appleIcon").setAttribute("href", icon180);
+
+        // --- Manifest via blob ---
+        const manifest = {
+          name: "Секундомер",
+          short_name: "Секундомер",
+          description: "Секундомер с катами и сессиями",
+          start_url: ".",
+          scope: ".",
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#000000",
+          theme_color: "#000000",
+          lang: "ru",
+          icons: [
+            {
+              src: icon192,
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: icon512,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: iconMaskable,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {
+          type: "application/manifest+json",
+        });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const linkManifest = document.createElement("link");
+        linkManifest.rel = "manifest";
+        linkManifest.href = manifestURL;
+        document.head.appendChild(linkManifest);
+
+        // --- Service worker via blob ---
+        // Service workers normally cannot be blob URL in Chrome, but data: URL doesn't
+        // work either. So we try to register a blob URL, and if it fails we silently
+        // fall back — the PWA still installs (installability mostly needs manifest
+        // + fetch handler; without SW Chrome may show "Add to Home Screen" as a
+        // shortcut rather than full install).
+        //
+        // Practical approach: try registering 'sw.js' — if the hosting supports it.
+        // Also, if the document is served from file://, registration will fail.
+        if ("serviceWorker" in navigator) {
+          // Best effort: an inline-blob SW
+          const swCode = `
+      const CACHE = 'stopwatch-v12';
+      self.addEventListener('install', e => {
+        self.skipWaiting();
       });
-    }
-
-    // Best/worst among committed laps (only if more than 1 to be meaningful)
-    let bestIndex = null, worstIndex = null;
-    if (state.laps.length > 1) {
-      let bV = Infinity, wV = -Infinity;
-      state.laps.forEach((l, i) => {
-        if (l.time < bV) { bV = l.time; bestIndex = i + 1; }
-        if (l.time > wV) { wV = l.time; worstIndex = i + 1; }
+      self.addEventListener('activate', e => {
+        e.waitUntil(self.clients.claim());
       });
-    }
+      self.addEventListener('fetch', e => {
+        // Network-first; fallback to cache
+        e.respondWith(
+          fetch(e.request).then(r => {
+            const clone = r.clone();
+            caches.open(CACHE).then(c => c.put(e.request, clone)).catch(()=>{});
+            return r;
+          }).catch(() => caches.match(e.request).then(m => m || Response.error()))
+        );
+      });
+    `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swURL = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swURL, { scope: "./" }).catch(() => {
+            // Swallow — PWA still works, just no offline cache.
+          });
+        }
 
-    const sessionMs = effectiveSessionMs();
-    const diffMs = total - sessionMs;
-    const diffMin = roundHalfAwayFromZero(diffMs / 60000);
-
-    // Absolute start time: now - total  (approx; respects offsets)
-    const startUnixMs = nowTs - total;
-
-    return {
-      checkKey: 'episode_chooser',
-      generatedAt: new Date(nowTs).toISOString(),
-
-      // --- timing core ---
-      startUnixMs,
-      startIso: new Date(startUnixMs).toISOString(),
-      startOffsetMs: state.startOffsetMs,
-      startOffsetFormatted: fmt(state.startOffsetMs, true),
-
-      totalMs: total,
-      totalFormatted: fmt(total, true),
-      totalMinutes: Math.round(total / 60000),
-
-      running: state.running,
-      paused: state.paused,
-      state: state.running ? 'running' : (state.paused ? 'paused' : 'idle'),
-
-      // --- session / "до конца" ---
-      sessionMinutes: state.sessionMinutes,
-      sessionSlots: state.laps.length + 1,
-      sessionMs,
-      sessionFormatted: fmt(sessionMs, true),
-      sessionRemainingMs: diffMs,
-      sessionRemainingMinutes: diffMin,
-      sessionRemainingFormatted:
-        (diffMin === 0 ? '0 мин' : (diffMin > 0 ? `+${diffMin} мин` : `${diffMin} мин`)),
-
-      // --- laps ---
-      lapCount: lapsOut.length,
-      committedLapCount: state.laps.length,
-      currentLapMs: curLapMs,
-      currentLapFormatted: fmt(curLapMs),
-      bestLapIndex: bestIndex,
-      worstLapIndex: worstIndex,
-      laps: lapsOut
-    };
-  }
-
-  async function actionCopy() {
-    const json = JSON.stringify(buildExport(), null, 2);
-    let ok = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(json);
-        ok = true;
-      }
-    } catch (e) {}
-    if (!ok) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = json;
-        ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        ok = true;
-      } catch (e) {}
-    }
-    showToast(ok ? 'JSON скопирован' : 'Не удалось скопировать');
-  }
-
-  let toastTimer = null;
-  function showToast(msg) {
-    el.toast.textContent = msg;
-    el.toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1800);
-  }
-
-  function openSessionModal() {
-    if (state.running) { showToast('Сначала пауза'); return; }
-    el.sessionInput.value = state.sessionMinutes;
-    el.modalBackdrop.classList.add('show');
-    setTimeout(() => { el.sessionInput.focus(); el.sessionInput.select(); }, 100);
-  }
-  function closeSessionModal() { el.modalBackdrop.classList.remove('show'); }
-  function saveSession() {
-    const v = parseInt(el.sessionInput.value, 10);
-    if (isNaN(v) || v <= 0) { showToast('Введите число > 0'); return; }
-    state.sessionMinutes = v;
-    saveState(); render(); closeSessionModal();
-  }
-
-  el.btnStart.addEventListener('click', actionStartPause);
-  el.btnLap.addEventListener('click', actionLap);
-  el.btnReset.addEventListener('click', actionReset);
-  el.btnCopy.addEventListener('click', actionCopy);
-  el.editSession.addEventListener('click', openSessionModal);
-  el.sessionCancel.addEventListener('click', closeSessionModal);
-  el.sessionSave.addEventListener('click', saveSession);
-  el.sessionInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveSession(); });
-  el.modalBackdrop.addEventListener('click', e => { if (e.target === el.modalBackdrop) closeSessionModal(); });
-
-  el.adjMinus.addEventListener('click', () => nudge(-getAdjMinutes()));
-  el.adjPlus.addEventListener('click', () => nudge(+getAdjMinutes()));
-  el.adjInput.addEventListener('input', () => {
-    el.adjInput.value = el.adjInput.value.replace(/[^0-9]/g, '');
-  });
-
-  [el.startHours, el.startMinutes, el.startSeconds].forEach(inp => {
-    inp.addEventListener('input', () => {
-      inp.value = inp.value.replace(/[^0-9]/g, '');
-    });
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); actionStartPause(); }
-    });
-  });
-
-  el.roundDown.addEventListener('click', () => roundTo('down'));
-  el.roundUp.addEventListener('click', () => roundTo('up'));
-
-  document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
-    if (e.code === 'Space') { e.preventDefault(); actionStartPause(); }
-    else if (e.key === 'l' || e.key === 'L') { if (!el.btnLap.disabled) actionLap(); }
-    else if (e.key === 'r' || e.key === 'R') actionReset();
-  });
-
-  if (window.visualViewport) {
-    const vv = window.visualViewport;
-    const updateKb = () => {
-      const shrunk = (window.innerHeight - vv.height) > 120;
-      document.body.classList.toggle('kb-open', shrunk);
-    };
-    vv.addEventListener('resize', updateKb);
-    vv.addEventListener('scroll', updateKb);
-  }
-
-  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
-  window.addEventListener('beforeunload', saveState);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      if (state.running && rafId == null) startLoop();
-      render();
-    }
-  });
-
-  if (state.running && state.startedAt) {
-    if (typeof state.startedAt !== 'number' || state.startedAt > now()) {
-      state.running = false; state.startedAt = null;
-      state.paused = state.accumulated > 0;
-      saveState();
-    }
-  }
-  lastLapsSignature = '';
-  render();
-  if (state.running) startLoop();
-})();
-</script>
-</body>
+        // --- Install prompt ---
+        let deferredPrompt = null;
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          el.btnInstall.classList.remove("hidden");
+        });
+        el.btnInstall.addEventListener("click", async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try {
+            await deferredPrompt.userChoice;
+          } catch (e) {}
+          deferredPrompt = null;
+          el.btnInstall.classList.add("hidden");
+        });
+        window.addEventListener("appinstalled", () => {
+          deferredPrompt = null;
+          el.btnInstall.classList.add("hidden");
+          showToast("Установлено");
+        });
+      })();
+    </script>
+  </body>
 </html>
