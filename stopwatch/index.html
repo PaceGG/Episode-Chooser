@@ -711,6 +711,7 @@
       (() => {
         "use strict";
 
+        const APP_VERSION = "1.0.0";
         const STORAGE_KEY = "stopwatch_oneui_v13";
         const DEFAULT_SESSION_MIN = 40;
 
@@ -1229,7 +1230,68 @@
         el.btnStart.addEventListener("click", actionStartPause);
         el.btnLap.addEventListener("click", actionLap);
         el.btnReset.addEventListener("click", actionReset);
-        el.btnCopy.addEventListener("click", actionCopy);
+        const LONG_PRESS_MS = 600;
+        let pressTimer = null;
+        let longPressed = false;
+        let startX = 0,
+          startY = 0;
+        let moved = false;
+
+        function clearPress() {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        }
+
+        el.btnCopy.addEventListener("pointerdown", (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          longPressed = false;
+          moved = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          clearPress();
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            if (navigator.vibrate) navigator.vibrate(15);
+            showToast(`Версия ${APP_VERSION}`);
+          }, LONG_PRESS_MS);
+        });
+
+        el.btnCopy.addEventListener("pointermove", (e) => {
+          if (pressTimer == null) return;
+          if (
+            Math.abs(e.clientX - startX) > 10 ||
+            Math.abs(e.clientY - startY) > 10
+          ) {
+            moved = true;
+            clearPress();
+          }
+        });
+
+        el.btnCopy.addEventListener("pointerup", () => {
+          clearPress();
+        });
+
+        el.btnCopy.addEventListener("pointercancel", () => {
+          clearPress();
+        });
+
+        el.btnCopy.addEventListener("pointerleave", () => {
+          clearPress();
+        });
+
+        el.btnCopy.addEventListener("click", (e) => {
+          if (longPressed) {
+            e.preventDefault();
+            e.stopPropagation();
+            longPressed = false;
+            return;
+          }
+          actionCopy();
+        });
+
+        el.btnCopy.addEventListener("contextmenu", (e) => e.preventDefault());
         el.sessionChip.addEventListener("click", openSessionModal);
         el.sessionCancel.addEventListener("click", closeSessionModal);
         el.sessionSave.addEventListener("click", saveSession);
