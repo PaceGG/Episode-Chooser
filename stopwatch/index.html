@@ -134,14 +134,6 @@
         min-height: 1.2em;
         white-space: nowrap;
       }
-      .total-minutes {
-        margin-top: 4px;
-        font-size: clamp(13px, 3.6vw, 15px);
-        font-variant-numeric: tabular-nums;
-        color: #555;
-        text-align: center;
-        min-height: 1.1em;
-      }
 
       /* Adjust panel now contains session chip + controls */
       .adjust-panel {
@@ -564,7 +556,6 @@
       <div class="lap-label" id="lapLabel"></div>
       <div class="lap-time" id="lapTime">00:00</div>
       <div class="total-time" id="totalTime"></div>
-      <div class="total-minutes" id="totalMinutes"></div>
 
       <div class="adjust-panel" id="adjustPanel">
         <div
@@ -788,13 +779,6 @@
           return `${p(min)}:${p(sec)}`;
         }
 
-        function fmtTotalMinutes(ms) {
-          const minutes = ms / 60000;
-          const rounded =
-            minutes >= 0 ? Math.round(minutes) : -Math.round(-minutes);
-          return `${rounded} мин`;
-        }
-
         function roundHalfAwayFromZero(x) {
           return x >= 0 ? Math.round(x) : -Math.round(-x);
         }
@@ -824,7 +808,6 @@
           lapLabel: document.getElementById("lapLabel"),
           lapTime: document.getElementById("lapTime"),
           totalTime: document.getElementById("totalTime"),
-          totalMinutes: document.getElementById("totalMinutes"),
           sessionChip: document.getElementById("sessionChip"),
           sessionRemaining: document.getElementById("sessionRemaining"),
           adjustPanel: document.getElementById("adjustPanel"),
@@ -876,10 +859,8 @@
 
           if (hasLaps) {
             el.totalTime.textContent = `Общее: ${fmt(total, true)}`;
-            el.totalMinutes.textContent = fmtTotalMinutes(total);
           } else {
             el.totalTime.textContent = "";
-            el.totalMinutes.textContent = "";
           }
 
           // Session chip: remaining time + progress background
@@ -1157,7 +1138,6 @@
 
             totalMs: total,
             totalFormatted: fmt(total, true),
-            totalMinutes: Math.round(total / 60000),
 
             running: state.running,
             paused: state.paused,
