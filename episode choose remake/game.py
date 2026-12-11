@@ -304,7 +304,7 @@ def unfinished_process(games: list[Game], stat: Data, duration: int):
     )
     print("Запустить?")
 
-    allowed_controls = ["-", "D", "--", "Q", "R"]
+    allowed_controls = ["-", "D", "--", "Q", "R", "I"]
     confirm = controls.get(allowed_controls)
     if confirm == "-":
         return "finish"
@@ -317,6 +317,14 @@ def unfinished_process(games: list[Game], stat: Data, duration: int):
         return "restart"
     elif confirm == "D":
         return "drop"
+    elif confirm == "I":
+        move_files(
+            paths.video_dir / "OBS",
+            get_disk_video(games),
+            game_name=unfinished_game.short_name,
+            initial_episode_number=unfinished_game.count_episode + 1,
+        )
+        return "reindex"
 
     return unfinished_game.game_path
 
@@ -435,7 +443,7 @@ def finished_process(
 
     move_files(
         processed_game.video_dir,
-        games,
+        get_disk_video(games),
         game_name=processed_game.short_name,
         initial_episode_number=processed_game.count_episode + 1,
     )

@@ -5,9 +5,7 @@ import requests
 import win32api
 import win32gui
 import paths
-import local_data
 from pathlib import Path
-from directory_statistics import get_disk_video
 import difflib
 from time_format import seconds_to_hhmmss
 from steam_utils import select_header_by_game_name
@@ -24,9 +22,8 @@ def set_eng_layout():
     return result
 
 
-def move_files(target_dir: Path, games, game_name, initial_episode_number):
+def move_files(target_dir: Path, start_index: int, game_name, initial_episode_number):
     obs_dir = paths.video_dir / "OBS"
-    start_index = get_disk_video(games)
     video_сtime = 0
     episode_number = initial_episode_number
 
@@ -71,6 +68,8 @@ def move_image(file: Path, target_dir, index, video_ctime):
 def move_file(file: Path, target_dir: Path, new_name=None):
     if new_name is None:
         new_name = file.name
+    if file.name == new_name and file.parent == target_dir:
+        return file
 
     target_path = target_dir / new_name
 
