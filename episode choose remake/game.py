@@ -135,7 +135,7 @@ class Game:
                 self.header = candidate
                 break
         else:
-            header_rename(self.safe_name)
+            self.header = header_rename(self.safe_name)
 
     def content_time_format(self):
         content_time_debt = -self.content_time
@@ -395,7 +395,7 @@ def finished_process(
     elif user_time == "-":
         user_time = games[process_game_id].time_limit
         is_last_session = True
-    elif ":" in user_time:
+    elif ":" in str(user_time):
         user_time = sumtime(user_time)
     elif user_time in {"W", "w"}:
         return processed_game.game_path

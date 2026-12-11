@@ -126,7 +126,7 @@ def create_game_folder(video_dir: Path, extra_name=""):
     extra_name_dir.mkdir(exist_ok=True)
 
 
-def header_rename(game_name: str):
+def header_rename(game_name: str) -> Path:
     headers_dir = Path.joinpath(paths.video_dir, "headers")
     header_path = Path.joinpath(headers_dir, game_name)
 
@@ -151,17 +151,18 @@ def header_rename(game_name: str):
 
         print("Загрузка headers...")
         steam_header = select_header_by_game_name(game_name)
-        if save_image_from_url(steam_header, header_path):
+        saved_header = save_image_from_url(steam_header, header_path)
+        if saved_header is not None:
             steam_logo = steam_header.replace("header.jpg", "logo.png")
             obs_dir = paths.video_dir / game_name / "logo"
             save_image_from_url(steam_logo, obs_dir)
-            return
+            return saved_header
 
         while True:
             pass
 
 
-def save_image_from_url(url: str, save_path: Path) -> bool:
+def save_image_from_url(url: str, save_path: Path) -> Path | None:
     """
     Скачивает изображение по URL и сохраняет его в файл.
 
@@ -182,10 +183,10 @@ def save_image_from_url(url: str, save_path: Path) -> bool:
         save_path.parent.mkdir(parents=True, exist_ok=True)
         img.save(save_path)
         print(f"Изображение сохранено: {save_path}")
-        return True
+        return save_path
     except Exception as e:
         print(f"Ошибка при сохранении изображения: {e}")
-        return False
+        return None
 
 
 def intc(s):
