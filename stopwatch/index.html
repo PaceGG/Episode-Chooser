@@ -255,8 +255,8 @@
       (() => {
         "use strict";
 
-        const APP_VERSION = "1.1.0";
-        const STORAGE_KEY = "stopwatch_oneui_v13";
+        const APP_VERSION = "1.1.1";
+        const STORAGE_KEY = "stopwatch_oneui_v1-1-1";
         const THEME_STORAGE_KEY = "stopwatch_theme";
         const DEFAULT_SESSION_MIN = 40;
 
@@ -1152,29 +1152,28 @@
         document.head.appendChild(linkManifest);
 
         if ("serviceWorker" in navigator) {
-          const swCode = `
-      const CACHE = 'stopwatch-v14';
-      self.addEventListener('install', e => {
-        self.skipWaiting();
-      });
-      self.addEventListener('activate', e => {
-        e.waitUntil(self.clients.claim());
-      });
-      self.addEventListener('fetch', e => {
-        e.respondWith(
-          fetch(e.request).then(r => {
-            const clone = r.clone();
-            caches.open(CACHE).then(c => c.put(e.request, clone)).catch(()=>{});
-            return r;
-          }).catch(() => caches.match(e.request).then(m => m || Response.error()))
-        );
-      });
-    `;
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          const swURL = URL.createObjectURL(swBlob);
+          const hadController = !!navigator.serviceWorker.controller;
+
           navigator.serviceWorker
-            .register(swURL, { scope: "./" })
-            .catch(() => {});
+            .register("./sw.js", {
+              scope: "./",
+            })
+            .then((registration) => {
+              registration.update();
+
+              document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) {
+                  registration.update();
+                }
+              });
+            })
+            .catch(console.error);
+
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (hadController) {
+              window.location.reload();
+            }
+          });
         }
 
         let deferredPrompt = null;
