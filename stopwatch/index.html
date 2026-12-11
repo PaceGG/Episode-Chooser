@@ -415,8 +415,8 @@
         cursor: default;
       }
       .btn-round svg {
-        width: 28px;
-        height: 28px;
+        width: 30px;
+        height: 30px;
       }
 
       .btn-round.primary {
@@ -426,8 +426,8 @@
         color: #fff;
       }
       .btn-round.primary svg {
-        width: 40px;
-        height: 40px;
+        width: 50px;
+        height: 50px;
       }
       .btn-round.primary:active:not(:disabled) {
         background: #2563eb;
@@ -570,16 +570,16 @@
           height: 60px;
         }
         .btn-round svg {
-          width: 24px;
-          height: 24px;
+          width: 30px;
+          height: 30px;
         }
         .btn-round.primary {
           width: 84px;
           height: 84px;
         }
         .btn-round.primary svg {
-          width: 34px;
-          height: 34px;
+          width: 45px;
+          height: 45px;
         }
       }
     </style>
@@ -713,38 +713,34 @@
       </button>
 
       <button class="btn-round primary" id="btnStart" title="Старт">
-        <svg id="icoPlay" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M8 5v14l11-7z" />
+        <svg
+          id="icoPlay"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M5 2.5v19l16-9.5z" />
         </svg>
         <svg
           id="icoPause"
           viewBox="0 0 24 24"
           fill="currentColor"
-          style="display: none"
+          width="48"
+          height="48"
         >
-          <rect x="6" y="5" width="4" height="14" rx="1" />
-          <rect x="14" y="5" width="4" height="14" rx="1" />
+          <rect x="5" y="4" width="5" height="16" rx="1.5" />
+          <rect x="14" y="4" width="5" height="16" rx="1.5" />
         </svg>
       </button>
 
       <button class="btn-round" id="btnLap" disabled title="Кат">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="2" y="4" width="20" height="16" rx="2" />
-          <line x1="6" y1="4" x2="6" y2="8" />
-          <line x1="6" y1="12" x2="6" y2="16" />
-          <line x1="6" y1="20" x2="6" y2="20" />
-          <line x1="18" y1="4" x2="18" y2="8" />
-          <line x1="18" y1="12" x2="18" y2="16" />
-          <line x1="18" y1="20" x2="18" y2="20" />
-          <line x1="2" y1="8" x2="22" y2="8" />
-          <line x1="2" y1="16" x2="22" y2="16" />
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M4 6.47 5.76 10H20v8H4zM22 4h-4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2z"
+          ></path>
         </svg>
       </button>
     </div>
