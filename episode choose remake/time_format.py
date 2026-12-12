@@ -19,64 +19,56 @@
 """
 
 from math import ceil
-from time import strftime, localtime, mktime, strptime, time, gmtime
+from time import localtime, mktime, strftime, strptime, time
 
 
-def time_format(minutes: int) -> str:
+def time_format(minutes: int | float) -> str:
     """134 -> 02:34 (134)"""
-    minutes = ceil(minutes)
-    return f"{minutes // 60:02}:{minutes % 60:02} ({minutes})"
-    # if minutes > 60: return f"{minutes//60:02}:{minutes%60:02} ({minutes})"
-    # return f"({ceil(minutes)})"
+    total_minutes = ceil(minutes)
+    return f"{total_minutes // 60:02}:{total_minutes % 60:02} ({total_minutes})"
 
 
-def seconds_to_hhmmss(seconds):
-    seconds = int(seconds)
+def seconds_to_hhmmss(seconds: int | float) -> str:
+    total_seconds = int(seconds)
 
-    hours = seconds // 3600
-    minutes = (seconds % 3600) // 60
-    secs = seconds % 60
+    hours = total_seconds // 3600
+    minutes = (total_seconds % 3600) // 60
+    secs = total_seconds % 60
 
     return f"{hours:02d}-{minutes:02d}-{secs:02d}"
 
 
-def yy_mm_to_unix(date_str):
+def yy_mm_to_unix(date_str: str) -> int:
     """
     Преобразует строку формата YY-MM в Unix время
     (первое число указанного месяца)
     """
-    # Разделяем строку на год и месяц
     year_str, month_str = date_str.split("-")
 
-    # Преобразуем год (предполагаем 21 век: 2000-2099)
     year = 2000 + int(year_str)
     month = int(month_str)
 
-    # Создаем struct_time для 1-го числа месяца, 00:00:00
-    # tm_wday и tm_yday игнорируются, tm_isdst = -1 (неопределено)
     time_tuple = (
         year,  # tm_year
         month,  # tm_mon (1-12)
         1,  # tm_mday (1-е число)
-        0,  # tm_hour (0 часов)
-        0,  # tm_min (0 минут)
-        0,  # tm_sec (0 секунд)
+        0,  # tm_hour
+        0,  # tm_min
+        0,  # tm_sec
         0,  # tm_wday (игнорируется)
         0,  # tm_yday (игнорируется)
         -1,  # tm_isdst (летнее время неопределено)
     )
 
-    # Преобразуем в Unix время
-    unix_time = int(mktime(time_tuple))
-    return unix_time
+    return int(mktime(time_tuple))
 
 
-def short_date_format(time):
+def short_date_format(unix_timestamp: float) -> str:
     """dd.mm.yy HH:MM"""
-    return strftime("%d.%m.%y %H:%M", localtime(time))
+    return strftime("%d.%m.%y %H:%M", localtime(unix_timestamp))
 
 
-months = [
+months: list[str] = [
     "января",
     "февраля",
     "марта",
@@ -90,10 +82,10 @@ months = [
     "ноября",
     "декабря",
 ]
-days_of_week = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+days_of_week: list[str] = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
 
-def pc_date_format(t):
+def pc_date_format(t: float) -> str:
     day = strftime("%d", localtime(t))
     month = months[int(strftime("%m", localtime(t))) - 1]
     weekday = days_of_week[localtime().tm_wday]
@@ -103,7 +95,7 @@ def pc_date_format(t):
     return f"{hour_minute}, {day} {month} {weekday} {year}г."
 
 
-def calendar_position(unix_timestamp):
+def calendar_position(unix_timestamp: float) -> tuple[int, int]:
     date_struct = localtime(unix_timestamp)
     day_of_week = date_struct.tm_wday
     first_day_of_month = localtime(
@@ -115,7 +107,7 @@ def calendar_position(unix_timestamp):
     return week_of_month, day_of_week
 
 
-def date_position(unix_timestamp):
+def date_position(unix_timestamp: float) -> tuple[int, int]:
     day = get_day(unix_timestamp)
 
     if day % 7 == 0:
@@ -128,42 +120,51 @@ def date_position(unix_timestamp):
     return week, wday
 
 
-def get_day(unix_timestamp=time()):
+def get_day(unix_timestamp: float | None = None) -> int:
+    if unix_timestamp is None:
+        unix_timestamp = time()
     return int(strftime("%d", localtime(unix_timestamp)))
 
 
-def get_month(unix_timestamp=time()):
+def get_month(unix_timestamp: float | None = None) -> int:
+    if unix_timestamp is None:
+        unix_timestamp = time()
     return int(strftime("%m", localtime(unix_timestamp)))
 
 
-def get_year(unix_timestamp=time()):
+def get_year(unix_timestamp: float | None = None) -> int:
+    if unix_timestamp is None:
+        unix_timestamp = time()
     return int(strftime("%Y", localtime(unix_timestamp)))
 
 
-def get_time(unix_timestamp: float | None = None):
+def get_time(unix_timestamp: float | None = None) -> str:
     if unix_timestamp is None:
         unix_timestamp = time()
     return strftime("%H:%M", localtime(unix_timestamp))
 
 
-def get_minute(unix_timestamp=time()):
+def get_minute(unix_timestamp: float | None = None) -> int:
+    if unix_timestamp is None:
+        unix_timestamp = time()
     return int(strftime("%M", localtime(unix_timestamp)))
 
 
-def last_day(unix_timestamp=time()):
+def last_day(unix_timestamp: float | None = None) -> int:
+    if unix_timestamp is None:
+        unix_timestamp = time()
     month = get_month(unix_timestamp)
 
-    if month == 2 and get_year(unix_timestamp) % 4 != 0:
-        return 28
-    elif month == 2 and get_year(unix_timestamp) % 4 == 0:
-        return 29
-    elif month in [1, 3, 5, 7, 8, 10, 12]:
+    if month == 2:
+        return 29 if get_year(unix_timestamp) % 4 == 0 else 28
+    if month in (1, 3, 5, 7, 8, 10, 12):
         return 31
-    elif month in [4, 6, 9, 11]:
+    if month in (4, 6, 9, 11):
         return 30
+    raise ValueError(f"Некорректный номер месяца: {month}")
 
 
-def end_of_month(unix_time):
+def end_of_month(unix_time: float) -> int:
     struct_time = localtime(unix_time)
 
     if struct_time.tm_mon == 12:
@@ -189,8 +190,9 @@ def end_of_month(unix_time):
     return first_of_next_month_unix - 1
 
 
-def prev_month(unix_time=time()):
-    # struct_time = time.gmtime(unix_time)
+def prev_month(unix_time: float | None = None) -> tuple[str, int]:
+    if unix_time is None:
+        unix_time = time()
     struct_time = localtime(unix_time)
     current_month = struct_time.tm_mon
     current_year = struct_time.tm_year
@@ -203,18 +205,12 @@ def prev_month(unix_time=time()):
         previous_year = current_year
 
     month = f"{previous_month:02d}"
-    year = previous_year
-    return month, year
+    return month, previous_year
 
 
-def today():
+def today() -> float:
     return time()
 
 
 if __name__ == "__main__":
-    # print(last_day(today()))
-    # print(end_of_month(today())
-    # print(date_position(1724739895))
     print(date_position(today()))
-
-    pass
