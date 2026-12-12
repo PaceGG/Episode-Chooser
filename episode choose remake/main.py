@@ -66,7 +66,6 @@ class Main:
 
         # run random game
         response = None
-        is_last_session = False
         if self.stat.process_game_id == -1:
             response = run_game(self.games, self.stat)  # no processing game
         else:
@@ -77,7 +76,16 @@ class Main:
                     self.games, self.stat, duration
                 )  # processing game
 
-        if response == "finish":
+        if response is None:
+            response = response = finished_process(
+                self.games,
+                self.stat,
+                self.empty_messages,
+                self.titles,
+                False,
+                durations,
+            )
+        elif response == "finish":
             response = finished_process(
                 self.games,
                 self.stat,
