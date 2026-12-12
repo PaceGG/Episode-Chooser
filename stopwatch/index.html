@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Секундомер</title>
+
+    <!-- PWA -->
+    <meta name="theme-color" id="metaThemeColor" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Секундомер" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Секундомер с катами и сессиями" />
+    <link rel="apple-touch-icon" id="appleIcon" />
+
+    <!-- Базовая разметка и активная тема -->
+    <link rel="stylesheet" href="styles/index.css" />
+    <link rel="stylesheet" id="themeStylesheet" href="styles/default.css" />
+    <script>
+      (() => {
+        const saved = localStorage.getItem("stopwatch_theme");
+        if (saved && /^[a-z0-9_-]+$/i.test(saved)) {
+          document.getElementById("themeStylesheet").href = `${saved}.css`;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="topbar">
+      <button
+        class="btn-icon hidden"
+        id="btnInstall"
+        title="Установить приложение"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 3v12" />
+          <path d="M7 10l5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+      </button>
+
+      <button class="btn-icon" id="btnTheme" title="Выбрать тему">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 17 12 22 22 17" />
+          <polyline points="2 12 12 17 22 12" />
+        </svg>
+      </button>
+
+      <button class="btn-icon" id="btnCopy" title="Копировать JSON">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect x="9" y="9" width="13" height="13" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="main-display">
+      <div class="lap-label" id="lapLabel"></div>
+      <div class="lap-time" id="lapTime">00:00</div>
+      <div class="total-time" id="totalTime"></div>
+
+      <div class="adjust-panel" id="adjustPanel">
+        <div
+          class="session-chip"
+          id="sessionChip"
+          title="Изменить длительность сессии"
+        >
+          <span class="label">Время контента:</span>
+          <span class="val" id="sessionRemaining">—</span>
+        </div>
+
+        <div class="adjust-row">
+          <button class="adj-btn" id="roundDown" title="Округлить вниз">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 8l8 8 8-8" />
+            </svg>
+          </button>
+
+          <button class="adj-btn" id="adjMinus" title="Минус">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            >
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+
+          <div class="adj-input-wrap">
+            <input
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              class="adj-input"
+              id="adjInput"
+              value="1"
+            />
+          </div>
+
+          <button class="adj-btn" id="adjPlus" title="Плюс">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+
+          <button class="adj-btn" id="roundUp" title="Округлить вверх">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 16l8-8 8 8" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="laps" id="lapsList">
+      <div class="empty-laps" id="emptyLaps">НЕТ КАТОВ</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-round danger" id="btnReset" disabled title="Сброс">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 6h18" />
+          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
+      </button>
+
+      <button class="btn-round primary" id="btnStart" title="Старт">
+        <svg
+          id="icoPlay"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M5 2.5v19l16-9.5z" />
+        </svg>
+        <svg
+          id="icoPause"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          width="48"
+          height="48"
+        >
+          <rect x="5" y="4" width="5" height="16" rx="1.5" />
+          <rect x="14" y="4" width="5" height="16" rx="1.5" />
+        </svg>
+      </button>
+
+      <button class="btn-round" id="btnLap" disabled title="Кат">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path
+            d="M4 6.47 5.76 10H20v8H4zM22 4h-4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2z"
+          ></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Модалка длительности сессии -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <h3>Длительность сессии</h3>
+        <p>Минуты</p>
+        <input
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="sessionInput"
+        />
+        <div class="modal-actions">
+          <button class="cancel" id="sessionCancel">Отмена</button>
+          <button class="save" id="sessionSave">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модалка выбора темы -->
+    <div class="modal-backdrop" id="themeModalBackdrop">
+      <div class="modal">
+        <h3>Тема оформления</h3>
+        <p>Выберите визуальный стиль интерфейса</p>
+        <div class="theme-list" id="themeList"></div>
+        <div class="modal-actions">
+          <button class="save" id="themeClose">Готово</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const APP_VERSION = "1.1.3";
+        const STORAGE_KEY = "stopwatch_oneui_v1-1-3";
+        const THEME_STORAGE_KEY = "stopwatch_theme";
+        const DEFAULT_SESSION_MIN = 40;
+
+        const THEMES = [
+          {
+            id: "default",
+            name: "Стандартная",
+            desc: "Строгий тёмный OLED-интерфейс",
+            file: "styles/default.css",
+            themeColor: "#000000",
+            previewBg: "linear-gradient(135deg, #000000 0%, #1a1a1d 100%)",
+            previewAccent: "#3b82f6",
+          },
+          {
+            id: "glass",
+            name: "Стеклянная",
+            desc: "Матовое стекло, блики и глубина",
+            file: "styles/glass.css",
+            themeColor: "#060811",
+            previewBg:
+              "linear-gradient(135deg, #1d4ed8 0%, #0f172a 50%, #7c3aed 100%)",
+            previewAccent: "#38bdf8",
+          },
+          {
+            id: "cyberpunk",
+            name: "Киберпанк",
+            desc: "Неон, печатные платы и футуристический HUD",
+            file: "styles/cyberpunk.css",
+            themeColor: "#050609",
+            previewBg:
+              "linear-gradient(135deg, #050609 0%, #10252b 45%, #fcee0a 100%)",
+            previewAccent: "#00f0ff",
+          },
+          {
+            id: "minecraft",
+            name: "Майнкрафт",
+            desc: "Пиксельный GUI, глубинный сланец и шкала опыта",
+            file: "styles/minecraft.css",
+            themeColor: "#52a535",
+            previewBg:
+              "linear-gradient(180deg, #74c947 0%, #52a535 28%, #593d29 28%, #181a1f 100%)",
+            previewAccent: "#4ee4e8",
+          },
+        ];
+
+        function defaultState() {
+          return {
+            startedAt: null,
+            accumulated: 0,
+            startOffsetMs: 0,
+            running: false,
+            paused: false,
+            laps: [],
+            sessionMinutes: DEFAULT_SESSION_MIN,
+          };
+        }
+
+        let state = loadState();
+
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return defaultState();
+            const s = JSON.parse(raw);
+            if (typeof s.accumulated !== "number") s.accumulated = 0;
+            if (typeof s.startOffsetMs !== "number") s.startOffsetMs = 0;
+            if (!Array.isArray(s.laps)) s.laps = [];
+            if (typeof s.sessionMinutes !== "number" || s.sessionMinutes <= 0)
+              s.sessionMinutes = DEFAULT_SESSION_MIN;
+            return Object.assign(defaultState(), s);
+          } catch (e) {
+            return defaultState();
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {}
+        }
+
+        const now = () => Date.now();
+
+        function elapsedMs() {
+          if (state.running && state.startedAt) {
+            return Math.max(0, state.accumulated + (now() - state.startedAt));
+          }
+          return Math.max(0, state.accumulated);
+        }
+
+        function currentLapMs() {
+          const total = elapsedMs();
+          const last = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          return Math.max(0, total - last);
+        }
+
+        function fmt(ms, showHours = false) {
+          if (ms < 0) ms = 0;
+          const totalSec = Math.floor(ms / 1000);
+          const sec = totalSec % 60;
+          const totalMin = Math.floor(totalSec / 60);
+          const min = totalMin % 60;
+          const hrs = Math.floor(totalMin / 60);
+          const p = (n, l = 2) => String(n).padStart(l, "0");
+          if (hrs > 0 || showHours) return `${p(hrs)}:${p(min)}:${p(sec)}`;
+          return `${p(min)}:${p(sec)}`;
+        }
+
+        function roundHalfAwayFromZero(x) {
+          return x >= 0 ? Math.round(x) : -Math.round(-x);
+        }
+
+        function setElapsed(targetMs) {
+          targetMs = Math.max(0, Math.round(targetMs));
+          if (state.running) {
+            state.startedAt = now() - targetMs;
+            state.accumulated = 0;
+          } else {
+            state.accumulated = targetMs;
+          }
+          while (
+            state.laps.length &&
+            state.laps[state.laps.length - 1].total > targetMs
+          ) {
+            state.laps.pop();
+          }
+        }
+
+        function effectiveSessionMs() {
+          const slots = state.laps.length + 1;
+          return state.sessionMinutes * 60 * 1000 * slots;
+        }
+
+        const el = {
+          themeStylesheet: document.getElementById("themeStylesheet"),
+          metaThemeColor: document.getElementById("metaThemeColor"),
+          lapLabel: document.getElementById("lapLabel"),
+          lapTime: document.getElementById("lapTime"),
+          totalTime: document.getElementById("totalTime"),
+          sessionChip: document.getElementById("sessionChip"),
+          sessionRemaining: document.getElementById("sessionRemaining"),
+          adjustPanel: document.getElementById("adjustPanel"),
+          adjInput: document.getElementById("adjInput"),
+          adjMinus: document.getElementById("adjMinus"),
+          adjPlus: document.getElementById("adjPlus"),
+          roundDown: document.getElementById("roundDown"),
+          roundUp: document.getElementById("roundUp"),
+          lapsList: document.getElementById("lapsList"),
+          btnStart: document.getElementById("btnStart"),
+          btnReset: document.getElementById("btnReset"),
+          btnLap: document.getElementById("btnLap"),
+          btnTheme: document.getElementById("btnTheme"),
+          btnCopy: document.getElementById("btnCopy"),
+          btnInstall: document.getElementById("btnInstall"),
+          icoPlay: document.getElementById("icoPlay"),
+          icoPause: document.getElementById("icoPause"),
+          toast: document.getElementById("toast"),
+          modalBackdrop: document.getElementById("modalBackdrop"),
+          sessionInput: document.getElementById("sessionInput"),
+          sessionCancel: document.getElementById("sessionCancel"),
+          sessionSave: document.getElementById("sessionSave"),
+          themeModalBackdrop: document.getElementById("themeModalBackdrop"),
+          themeList: document.getElementById("themeList"),
+          themeClose: document.getElementById("themeClose"),
+        };
+
+        // ===== Управление темами =====
+        function getActiveThemeId() {
+          const saved = localStorage.getItem(THEME_STORAGE_KEY);
+          return THEMES.some((t) => t.id === saved) ? saved : THEMES[0].id;
+        }
+
+        function applyTheme(themeId, persist = true) {
+          const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+          el.themeStylesheet.setAttribute("href", theme.file);
+          el.metaThemeColor.setAttribute("content", theme.themeColor);
+          if (persist) {
+            try {
+              localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+            } catch (e) {}
+          }
+          renderThemeOptions(theme.id);
+        }
+
+        function renderThemeOptions(activeId) {
+          el.themeList.innerHTML = THEMES.map((t) => {
+            const isActive = t.id === activeId;
+            return `
+              <button
+                type="button"
+                class="theme-option ${isActive ? "active" : ""}"
+                data-theme-id="${t.id}"
+              >
+                <span
+                  class="theme-swatch"
+                  style="background: ${t.previewBg}"
+                >
+                  <span
+                    class="theme-swatch-dot"
+                    style="background: ${t.previewAccent}"
+                  ></span>
+                </span>
+                <span class="theme-info">
+                  <span class="theme-name">${t.name}</span>
+                  <span class="theme-desc">${t.desc}</span>
+                </span>
+                <span class="theme-check" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+              </button>
+            `;
+          }).join("");
+        }
+
+        function openThemeModal() {
+          renderThemeOptions(getActiveThemeId());
+          el.themeModalBackdrop.classList.add("show");
+        }
+
+        function closeThemeModal() {
+          el.themeModalBackdrop.classList.remove("show");
+        }
+
+        el.btnTheme.addEventListener("click", openThemeModal);
+        el.themeClose.addEventListener("click", closeThemeModal);
+        el.themeModalBackdrop.addEventListener("click", (e) => {
+          if (e.target === el.themeModalBackdrop) closeThemeModal();
+        });
+        el.themeList.addEventListener("click", (e) => {
+          const btn = e.target.closest(".theme-option");
+          if (!btn) return;
+          applyTheme(btn.dataset.themeId, true);
+        });
+
+        applyTheme(getActiveThemeId(), false);
+
+        // ===== Основной рендер секундомера =====
+        let rafId = null;
+        let lastLapsSignature = "";
+
+        function render() {
+          const total = elapsedMs();
+          const isPaused = state.paused && !state.running;
+          const isIdle =
+            !state.running &&
+            !state.paused &&
+            total === 0 &&
+            state.laps.length === 0;
+          const hasStarted = !isIdle;
+          const hasLaps = state.laps.length > 0;
+
+          const lapMs = currentLapMs();
+          el.lapTime.textContent = fmt(lapMs, false);
+          el.lapTime.classList.toggle("paused", isPaused);
+
+          if (hasLaps) {
+            el.lapLabel.textContent = `КАТ ${state.laps.length + 1}`;
+          } else if (hasStarted) {
+            el.lapLabel.textContent = "ТЕКУЩИЙ КАТ";
+          } else {
+            el.lapLabel.textContent = "";
+          }
+
+          if (hasLaps) {
+            el.totalTime.textContent = `Общее: ${fmt(total, true)}`;
+          } else {
+            el.totalTime.textContent = "";
+          }
+
+          const sessionMs = effectiveSessionMs();
+          const diffMs = total - sessionMs;
+          const diffMin = roundHalfAwayFromZero(diffMs / 60000);
+          let valStr;
+          if (diffMin === 0) valStr = "0 мин";
+          else if (diffMin > 0) valStr = `+${diffMin} мин`;
+          else valStr = `${diffMin} мин`;
+          el.sessionRemaining.textContent = hasStarted ? valStr : "—";
+
+          let progress = 0;
+          if (hasStarted && sessionMs > 0) {
+            progress = Math.min(100, (total / sessionMs) * 100);
+          }
+          el.sessionChip.style.setProperty("--progress", progress + "%");
+
+          const overtime = hasStarted && diffMin > 0;
+          el.sessionChip.classList.toggle("overtime", overtime);
+          el.sessionRemaining.classList.toggle("pos", false);
+          el.sessionRemaining.classList.toggle("neg", false);
+
+          const lapTimeForButton = currentLapMs();
+          const canLap = !isIdle && lapTimeForButton > 0;
+
+          if (isIdle) {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = true;
+            el.btnLap.disabled = true;
+            el.icoPlay.style.display = "";
+            el.icoPause.style.display = "none";
+          } else if (state.running) {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = true;
+            el.btnLap.disabled = !canLap;
+            el.icoPlay.style.display = "none";
+            el.icoPause.style.display = "";
+          } else {
+            el.btnStart.disabled = false;
+            el.btnReset.disabled = false;
+            el.btnLap.disabled = !canLap;
+            el.icoPlay.style.display = "";
+            el.icoPause.style.display = "none";
+          }
+
+          el.adjustPanel.classList.add("show");
+
+          renderLaps();
+          updateBadge(total);
+        }
+
+        function renderLaps() {
+          const laps = state.laps;
+          const sig =
+            laps.map((l) => l.total).join(",") +
+            "|" +
+            state.running +
+            state.paused;
+          if (sig === lastLapsSignature) return;
+          lastLapsSignature = sig;
+
+          if (laps.length === 0) {
+            el.lapsList.innerHTML = '<div class="empty-laps">НЕТ КАТОВ</div>';
+            return;
+          }
+
+          let best = -1,
+            worst = -1;
+          if (laps.length > 1) {
+            let bestV = Infinity,
+              worstV = -Infinity;
+            laps.forEach((l, i) => {
+              if (l.time < bestV) {
+                bestV = l.time;
+                best = i;
+              }
+              if (l.time > worstV) {
+                worstV = l.time;
+                worst = i;
+              }
+            });
+          }
+
+          let html = `
+      <div class="lap-row">
+        <div class="hdr">№</div>
+        <div class="hdr">КАТ</div>
+        <div class="hdr" style="text-align:right">ОБЩЕЕ</div>
+      </div>`;
+          for (let i = laps.length - 1; i >= 0; i--) {
+            const l = laps[i];
+            const cls = i === best ? "best" : i === worst ? "worst" : "";
+            html += `
+        <div class="lap-row ${cls}">
+          <div class="idx">${String(i + 1).padStart(2, "0")}</div>
+          <div class="lapval">${fmt(l.time, false)}</div>
+          <div class="totval">${fmt(l.total, true)}</div>
+        </div>`;
+          }
+          el.lapsList.innerHTML = html;
+        }
+
+        function tick() {
+          render();
+          if (state.running) rafId = requestAnimationFrame(tick);
+          else rafId = null;
+        }
+        function startLoop() {
+          if (rafId == null) rafId = requestAnimationFrame(tick);
+        }
+
+        let lastBadgeMin = null;
+        function updateBadge(totalMs) {
+          if (!("setAppBadge" in navigator)) return;
+          const hasLaps = state.laps.length > 0;
+          if (!hasLaps) {
+            if (lastBadgeMin !== null) {
+              try {
+                navigator.clearAppBadge();
+              } catch (e) {}
+              lastBadgeMin = null;
+            }
+            return;
+          }
+          const min = Math.round(totalMs / 60000);
+          if (min === lastBadgeMin) return;
+          lastBadgeMin = min;
+          try {
+            navigator.setAppBadge(min);
+          } catch (e) {}
+        }
+
+        function actionStartPause() {
+          if (state.running) {
+            state.accumulated = elapsedMs();
+            state.startedAt = null;
+            state.running = false;
+            state.paused = true;
+            saveState();
+            render();
+          } else if (state.paused) {
+            state.startedAt = now() - state.accumulated;
+            state.accumulated = 0;
+            state.running = true;
+            state.paused = false;
+            saveState();
+            render();
+            startLoop();
+          } else {
+            state.laps = [];
+            state.startOffsetMs = 0;
+            const base = state.accumulated;
+            state.startedAt = now() - base;
+            state.accumulated = 0;
+            state.running = true;
+            state.paused = false;
+            saveState();
+            lastLapsSignature = "";
+            render();
+            startLoop();
+          }
+        }
+
+        function actionLap() {
+          if (!state.running && !state.paused) return;
+          const total = elapsedMs();
+          const last = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          const lapTime = total - last;
+          if (lapTime <= 0) return;
+          state.laps.push({ time: lapTime, total: total });
+          saveState();
+          render();
+        }
+
+        function actionReset() {
+          if (state.running) return;
+          const keepSession = state.sessionMinutes;
+          state = defaultState();
+          state.sessionMinutes = keepSession;
+          saveState();
+          lastLapsSignature = "";
+          if ("clearAppBadge" in navigator) {
+            try {
+              navigator.clearAppBadge();
+            } catch (e) {}
+          }
+          lastBadgeMin = null;
+          render();
+        }
+
+        function getAdjMinutes() {
+          const v = parseInt(el.adjInput.value, 10);
+          if (isNaN(v) || v < 0) return 0;
+          return v;
+        }
+        function nudge(deltaMin) {
+          const sign = deltaMin >= 0 ? 1 : -1;
+          const ms = Math.abs(deltaMin) * 60000;
+          setElapsed(elapsedMs() + sign * ms);
+          saveState();
+          render();
+        }
+        function roundTo(dir) {
+          const total = elapsedMs();
+          const minutes = total / 60000;
+          const targetMin =
+            dir === "up" ? Math.ceil(minutes) : Math.floor(minutes);
+          setElapsed(targetMin * 60000);
+          saveState();
+          render();
+        }
+
+        function buildExport() {
+          const total = elapsedMs();
+          const nowTs = now();
+
+          const lapsOut = state.laps.map((l, i) => ({
+            index: i + 1,
+            lapMs: l.time,
+            lapFormatted: fmt(l.time),
+            totalMs: l.total,
+            totalFormatted: fmt(l.total, true),
+            current: false,
+          }));
+
+          const lastTotal = state.laps.length
+            ? state.laps[state.laps.length - 1].total
+            : 0;
+          const curLapMs = total - lastTotal;
+          if (curLapMs > 0 || state.laps.length === 0) {
+            lapsOut.push({
+              index: lapsOut.length + 1,
+              lapMs: curLapMs,
+              lapFormatted: fmt(curLapMs),
+              totalMs: total,
+              totalFormatted: fmt(total, true),
+              current: true,
+            });
+          }
+
+          let bestIndex = null,
+            worstIndex = null;
+          if (state.laps.length > 1) {
+            let bV = Infinity,
+              wV = -Infinity;
+            state.laps.forEach((l, i) => {
+              if (l.time < bV) {
+                bV = l.time;
+                bestIndex = i + 1;
+              }
+              if (l.time > wV) {
+                wV = l.time;
+                worstIndex = i + 1;
+              }
+            });
+          }
+
+          const sessionMs = effectiveSessionMs();
+          const diffMs = total - sessionMs;
+          const diffMin = roundHalfAwayFromZero(diffMs / 60000);
+          const startUnixMs = nowTs - total;
+
+          return {
+            checkKey: "episode_chooser",
+            generatedAt: new Date(nowTs).toISOString(),
+            startUnixMs,
+            startIso: new Date(startUnixMs).toISOString(),
+            startOffsetMs: state.startOffsetMs,
+            startOffsetFormatted: fmt(state.startOffsetMs, true),
+            totalMs: total,
+            totalFormatted: fmt(total, true),
+            running: state.running,
+            paused: state.paused,
+            state: state.running ? "running" : state.paused ? "paused" : "idle",
+            sessionMinutes: state.sessionMinutes,
+            sessionSlots: state.laps.length + 1,
+            sessionMs,
+            sessionFormatted: fmt(sessionMs, true),
+            sessionRemainingMs: diffMs,
+            sessionRemainingMinutes: diffMin,
+            sessionRemainingFormatted:
+              diffMin === 0
+                ? "0 мин"
+                : diffMin > 0
+                  ? `+${diffMin} мин`
+                  : `${diffMin} мин`,
+            lapCount: lapsOut.length,
+            committedLapCount: state.laps.length,
+            currentLapMs: curLapMs,
+            currentLapFormatted: fmt(curLapMs),
+            bestLapIndex: bestIndex,
+            worstLapIndex: worstIndex,
+            laps: lapsOut,
+          };
+        }
+
+        async function actionCopy() {
+          const json = JSON.stringify(buildExport(), null, 2);
+          let ok = false;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(json);
+              ok = true;
+            }
+          } catch (e) {}
+          if (!ok) {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = json;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              ok = true;
+            } catch (e) {}
+          }
+          showToast(ok ? "JSON скопирован" : "Не удалось скопировать");
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(
+            () => el.toast.classList.remove("show"),
+            1800,
+          );
+        }
+
+        function openSessionModal() {
+          el.sessionInput.value = state.sessionMinutes;
+          el.modalBackdrop.classList.add("show");
+          setTimeout(() => {
+            el.sessionInput.focus();
+            el.sessionInput.select();
+          }, 100);
+        }
+        function closeSessionModal() {
+          el.modalBackdrop.classList.remove("show");
+        }
+        function saveSession() {
+          const v = parseInt(el.sessionInput.value, 10);
+          if (isNaN(v) || v <= 0) {
+            showToast("Введите число > 0");
+            return;
+          }
+          state.sessionMinutes = v;
+          saveState();
+          render();
+          closeSessionModal();
+        }
+
+        el.btnStart.addEventListener("click", actionStartPause);
+        el.btnLap.addEventListener("click", actionLap);
+        el.btnReset.addEventListener("click", actionReset);
+
+        const LONG_PRESS_MS = 600;
+        let pressTimer = null;
+        let longPressed = false;
+        let startX = 0,
+          startY = 0;
+        let moved = false;
+
+        function clearPress() {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        }
+
+        el.btnCopy.addEventListener("pointerdown", (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          longPressed = false;
+          moved = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          clearPress();
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            if (navigator.vibrate) navigator.vibrate(15);
+            showToast(`Версия ${APP_VERSION}`);
+          }, LONG_PRESS_MS);
+        });
+
+        el.btnCopy.addEventListener("pointermove", (e) => {
+          if (pressTimer == null) return;
+          if (
+            Math.abs(e.clientX - startX) > 10 ||
+            Math.abs(e.clientY - startY) > 10
+          ) {
+            moved = true;
+            clearPress();
+          }
+        });
+
+        el.btnCopy.addEventListener("pointerup", clearPress);
+        el.btnCopy.addEventListener("pointercancel", clearPress);
+        el.btnCopy.addEventListener("pointerleave", clearPress);
+
+        el.btnCopy.addEventListener("click", (e) => {
+          if (longPressed) {
+            e.preventDefault();
+            e.stopPropagation();
+            longPressed = false;
+            return;
+          }
+          actionCopy();
+        });
+
+        el.btnCopy.addEventListener("contextmenu", (e) => e.preventDefault());
+        el.sessionChip.addEventListener("click", openSessionModal);
+        el.sessionCancel.addEventListener("click", closeSessionModal);
+        el.sessionSave.addEventListener("click", saveSession);
+        el.sessionInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") saveSession();
+        });
+        el.modalBackdrop.addEventListener("click", (e) => {
+          if (e.target === el.modalBackdrop) closeSessionModal();
+        });
+
+        el.adjMinus.addEventListener("click", () => nudge(-getAdjMinutes()));
+        el.adjPlus.addEventListener("click", () => nudge(+getAdjMinutes()));
+        el.adjInput.addEventListener("input", () => {
+          el.adjInput.value = el.adjInput.value.replace(/[^0-9]/g, "");
+        });
+        el.adjInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.keyCode === 13) {
+            e.preventDefault();
+            el.adjInput.blur();
+          }
+        });
+
+        el.roundDown.addEventListener("click", () => roundTo("down"));
+        el.roundUp.addEventListener("click", () => roundTo("up"));
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeSessionModal();
+            closeThemeModal();
+            return;
+          }
+          if (e.target.tagName === "INPUT") return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            actionStartPause();
+          } else if (e.key === "l" || e.key === "L") {
+            if (!el.btnLap.disabled) actionLap();
+          } else if (e.key === "r" || e.key === "R") actionReset();
+        });
+
+        if (window.visualViewport) {
+          const vv = window.visualViewport;
+          const updateKb = () => {
+            const shrunk = window.innerHeight - vv.height > 120;
+            document.body.classList.toggle("kb-open", shrunk);
+          };
+          vv.addEventListener("resize", updateKb);
+          vv.addEventListener("scroll", updateKb);
+        }
+
+        document.addEventListener("dblclick", (e) => e.preventDefault(), {
+          passive: false,
+        });
+        window.addEventListener("beforeunload", saveState);
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) {
+            if (state.running && rafId == null) startLoop();
+            render();
+          }
+        });
+
+        if (state.running && state.startedAt) {
+          if (typeof state.startedAt !== "number" || state.startedAt > now()) {
+            state.running = false;
+            state.startedAt = null;
+            state.paused = state.accumulated > 0;
+            saveState();
+          }
+        }
+        lastLapsSignature = "";
+        render();
+        if (state.running) startLoop();
+
+        /* PWA: icons / manifest / service worker */
+        function drawIcon(size) {
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, size, size);
+
+          const cx = size / 2,
+            cy = size / 2;
+          const r = size * 0.34;
+          ctx.lineWidth = size * 0.055;
+          ctx.strokeStyle = "#3b82f6";
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#60a5fa";
+          ctx.lineWidth = size * 0.035;
+          ctx.lineCap = "round";
+          const tickR0 = r * 0.72,
+            tickR1 = r * 0.92;
+          [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((a) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * tickR0, cy + Math.sin(a) * tickR0);
+            ctx.lineTo(cx + Math.cos(a) * tickR1, cy + Math.sin(a) * tickR1);
+            ctx.stroke();
+          });
+
+          const angle = -Math.PI / 3;
+          ctx.strokeStyle = "#f5f5f7";
+          ctx.lineWidth = size * 0.045;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(
+            cx + Math.cos(angle) * r * 0.72,
+            cy + Math.sin(angle) * r * 0.72,
+          );
+          ctx.stroke();
+
+          ctx.fillStyle = "#f5f5f7";
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.035, 0, Math.PI * 2);
+          ctx.fill();
+
+          return c.toDataURL("image/png");
+        }
+
+        const icon192 = drawIcon(192);
+        const icon512 = drawIcon(512);
+        const icon180 = drawIcon(180);
+
+        function drawMaskable(size) {
+          const c = document.createElement("canvas");
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(0, 0, size, size);
+          const inner = document.createElement("canvas");
+          inner.width = size;
+          inner.height = size;
+          const ictx = inner.getContext("2d");
+          const cx = size / 2,
+            cy = size / 2;
+          const r = size * 0.3;
+          ictx.lineWidth = size * 0.05;
+          ictx.strokeStyle = "#3b82f6";
+          ictx.beginPath();
+          ictx.arc(cx, cy, r, 0, Math.PI * 2);
+          ictx.stroke();
+          ictx.strokeStyle = "#60a5fa";
+          ictx.lineWidth = size * 0.03;
+          ictx.lineCap = "round";
+          const tR0 = r * 0.72,
+            tR1 = r * 0.92;
+          [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach((a) => {
+            ictx.beginPath();
+            ictx.moveTo(cx + Math.cos(a) * tR0, cy + Math.sin(a) * tR0);
+            ictx.lineTo(cx + Math.cos(a) * tR1, cy + Math.sin(a) * tR1);
+            ictx.stroke();
+          });
+          const angle = -Math.PI / 3;
+          ictx.strokeStyle = "#f5f5f7";
+          ictx.lineWidth = size * 0.04;
+          ictx.lineCap = "round";
+          ictx.beginPath();
+          ictx.moveTo(cx, cy);
+          ictx.lineTo(
+            cx + Math.cos(angle) * r * 0.72,
+            cy + Math.sin(angle) * r * 0.72,
+          );
+          ictx.stroke();
+          ictx.fillStyle = "#f5f5f7";
+          ictx.beginPath();
+          ictx.arc(cx, cy, size * 0.03, 0, Math.PI * 2);
+          ictx.fill();
+          ctx.drawImage(inner, 0, 0);
+          return c.toDataURL("image/png");
+        }
+        const iconMaskable = drawMaskable(512);
+
+        document.getElementById("appleIcon").setAttribute("href", icon180);
+
+        const manifest = {
+          name: "Секундомер",
+          short_name: "Секундомер",
+          description: "Секундомер с катами и сессиями",
+          start_url: ".",
+          scope: ".",
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#000000",
+          theme_color: "#000000",
+          lang: "ru",
+          icons: [
+            {
+              src: icon192,
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: icon512,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "any",
+            },
+            {
+              src: iconMaskable,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {
+          type: "application/manifest+json",
+        });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const linkManifest = document.createElement("link");
+        linkManifest.rel = "manifest";
+        linkManifest.href = manifestURL;
+        document.head.appendChild(linkManifest);
+
+        if ("serviceWorker" in navigator) {
+          const hadController = !!navigator.serviceWorker.controller;
+
+          navigator.serviceWorker
+            .register("./sw.js", {
+              scope: "./",
+            })
+            .then((registration) => {
+              registration.update();
+
+              document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) {
+                  registration.update();
+                }
+              });
+            })
+            .catch(console.error);
+
+          navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (hadController) {
+              window.location.reload();
+            }
+          });
+        }
+
+        let deferredPrompt = null;
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+          el.btnInstall.classList.remove("hidden");
+        });
+        el.btnInstall.addEventListener("click", async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try {
+            await deferredPrompt.userChoice;
+          } catch (e) {}
+          deferredPrompt = null;
+          el.btnInstall.classList.add("hidden");
+        });
+        window.addEventListener("appinstalled", () => {
+          deferredPrompt = null;
+          el.btnInstall.classList.add("hidden");
+          showToast("Установлено");
+        });
+      })();
+    </script>
+  </body>
+</html>

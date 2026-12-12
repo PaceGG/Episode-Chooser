@@ -1,0 +1,733 @@
+@import url("https://fonts.cdnfonts.com/css/minecraftia");
+
+:root {
+  --bg: #121316;
+  --surface: #1d1f24;
+  --surface-2: #282b33;
+  --accent: #52a535; /* Minecraft Grass / Emerald Green */
+  --accent-soft: #4ee4e8; /* Diamond Ore Cyan */
+  --text: #f2f2f2;
+  --text-dim: #9aa0a6;
+  --danger: #d92626; /* TNT / Redstone Crimson */
+  --border: #3d414d;
+
+  /* Токены блоков, руд и пиксельного GUI */
+  --mc-grass: #52a535;
+  --mc-grass-light: #74c947;
+  --mc-grass-dark: #2f691d;
+  --mc-dirt: #79553a;
+  --mc-dirt-dark: #4e3524;
+  --mc-diamond: #4ee4e8;
+  --mc-gold: #fcee4b;
+  --mc-xp: #80ff20;
+  --mc-redstone: #ff2a2a;
+  --mc-obsidian: #0d0d10;
+
+  /* Шрифт */
+  --font-minecraft: "Minecraftia", monospace;
+
+  /* 3D-фаски классического интерфейса Minecraft */
+  --mc-bevel-out:
+    inset 3px 3px 0 rgba(255, 255, 255, 0.24),
+    inset -3px -3px 0 rgba(0, 0, 0, 0.55), 0 0 0 2px #090a0c;
+  --mc-bevel-in:
+    inset 3px 3px 0 rgba(0, 0, 0, 0.65),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.14), 0 0 0 2px #090a0c;
+
+  /* Пиксельный паттерн глубинного сланца (Deepslate) с вкраплениями руд */
+  --mc-deepslate-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23121316'/%3E%3Cpath d='M0 0h4v2H0zM6 1h5v2H6zM12 0h4v3h-4zM2 4h6v2H2zM10 5h5v2h-5zM0 8h5v2H0zM7 9h6v2H7zM1 12h6v2H1zM9 13h7v2H9z' fill='%23181a1f'/%3E%3Cpath d='M4 2h2v2H4zM11 3h2v2h-2zM1 6h2v2H1zM8 7h2v2H8zM5 10h2v2H5zM13 11h2v2h-2z' fill='%230e0f12'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%234ee4e8' fill-opacity='0.22'/%3E%3Crect x='12' y='12' width='1' height='1' fill='%2352a535' fill-opacity='0.24'/%3E%3Crect x='9' y='2' width='1' height='1' fill='%23fcee4b' fill-opacity='0.18'/%3E%3C/svg%3E");
+
+  /* Пиксельный паттерн блока травы и земли (Grass + Dirt) */
+  --mc-grass-dirt-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23593d29'/%3E%3Cpath d='M1 5h2v2H1zM6 6h3v2H6zM12 5h3v3h-3zM3 10h3v2H3zM9 11h4v2H9zM0 13h2v3H0zM13 14h3v2h-3z' fill='%23473020'/%3E%3Cpath d='M4 7h2v1H4zM10 8h2v2h-2zM7 13h2v2H7z' fill='%236e4c34'/%3E%3Crect width='16' height='3' fill='%2352a535'/%3E%3Cpath d='M0 0h4v1H0zM6 0h5v1H6zM13 0h3v1h-3zM2 1h3v1H2zM9 1h4v1H9z' fill='%2374c947'/%3E%3Cpath d='M1 3h2v2H1zM4 3h1v1H4zM7 3h3v1H7zM11 3h2v2h-2zM14 3h2v1h-2z' fill='%233d8026'/%3E%3C/svg%3E");
+}
+
+/* ==================== BASE & DEEPSLATE SUBSTRATE ==================== */
+html,
+body {
+  font-family: var(--font-minecraft);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(82, 165, 53, 0.12) 0%,
+      transparent 55%
+    ),
+    var(--mc-deepslate-pattern);
+  background-size:
+    100% 100%,
+    64px 64px;
+  image-rendering: pixelated;
+  color: var(--text);
+}
+
+/* Атмосферная виньетка пещеры и лёгкая пиксельная сетка */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: radial-gradient(
+    circle at center,
+    transparent 58%,
+    rgba(0, 0, 0, 0.62) 100%
+  );
+}
+
+/* Верхняя пиксельная кромка блока травы и HUD-статус мира */
+body::after {
+  content: "OVERWORLD // 20.0 TPS";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  pointer-events: none;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px;
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--mc-xp);
+  text-shadow: 1px 1px 0 #090a0c;
+  background:
+    linear-gradient(
+      180deg,
+      var(--mc-grass-light) 0 3px,
+      var(--mc-grass) 3px 6px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+        90deg,
+        var(--mc-grass-dark) 0 8px,
+        transparent 8px 16px,
+        var(--mc-grass) 16px 24px,
+        transparent 24px 32px
+      )
+      0 6px / 100% 4px no-repeat;
+}
+
+/* ==================== ICON BUTTONS (INVENTORY SLOTS) ==================== */
+.btn-icon {
+  position: relative;
+  border-radius: 0;
+  background: #373942;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-out);
+  color: var(--text);
+  transition:
+    transform 0.08s steps(2),
+    background 0.1s steps(2);
+}
+/* Пиксельный блик в левом верхнем углу кнопки */
+.btn-icon::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+/* Изумрудный пиксель-индикатор внизу */
+.btn-icon::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  background: var(--mc-grass-light);
+  pointer-events: none;
+}
+.btn-icon:active {
+  background: var(--mc-grass);
+  box-shadow: var(--mc-bevel-in);
+  transform: translateY(1px);
+}
+
+/* ==================== MAIN TIMER DISPLAY ==================== */
+.lap-label {
+  position: relative;
+  color: var(--mc-gold);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #090a0c;
+}
+
+.lap-time {
+  position: relative;
+  color: var(--accent);
+  text-shadow:
+    3px 3px 0 #090a0c,
+    0 0 18px rgba(128, 255, 32, 0.25);
+}
+
+.lap-time.paused {
+  color: var(--text-dim);
+  text-shadow: 2px 2px 0 #090a0c;
+}
+.lap-time.paused::after {
+  background: repeating-linear-gradient(
+    90deg,
+    #4a5248 0 10px,
+    #1a1d19 10px 12px
+  );
+}
+
+.total-time {
+  position: relative;
+  color: var(--mc-diamond);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 #090a0c;
+}
+
+/* ==================== SESSION CHIP (DYNAMIC MINECRAFT XP BAR) ==================== */
+.session-chip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+  background: #0d140b;
+  border: 2px solid #090a0c;
+  box-shadow:
+    inset 0 2px 0 rgba(0, 0, 0, 0.75),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 2px #090a0c;
+  color: #ffffff;
+
+  height: 30px;
+}
+
+/* Динамическое заполнение шкалы опыта через --progress */
+.session-chip::before {
+  background: linear-gradient(
+    180deg,
+    #b8ff7a 0%,
+    #b8ff7a 20%,
+    #80ff20 20%,
+    #63d411 78%,
+    #316e07 78%,
+    #316e07 100%
+  );
+  box-shadow:
+    inset 2px 0 0 rgba(255, 255, 255, 0.45),
+    0 0 12px rgba(128, 255, 32, 0.35);
+}
+
+/* Овертайм: шкала перегрева / Boss Bar в багровых тонах */
+.session-chip.overtime {
+  background: #1a0b0d;
+}
+.session-chip.overtime::before {
+  background: linear-gradient(
+    180deg,
+    #ffa3a3 0%,
+    #ffa3a3 20%,
+    #ff3333 20%,
+    #d92626 78%,
+    #6e0d0d 78%,
+    #6e0d0d 100%
+  );
+  box-shadow:
+    inset 2px 0 0 rgba(255, 220, 220, 0.4),
+    0 0 12px rgba(255, 42, 42, 0.4);
+}
+
+/* Вертикальные пиксельные деления (насечки) поверх всей шкалы */
+.session-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 14px,
+    rgba(9, 10, 12, 0.58) 14px 16px
+  );
+}
+
+/* Текст поверх шкалы с классической 8-сторонней чёрной обводкой Minecraft */
+.session-chip .label,
+.session-chip .val {
+  position: relative;
+  z-index: 2;
+  font-weight: 700;
+  text-shadow:
+    1px 1px 0 #090a0c,
+    -1px -1px 0 #090a0c,
+    1px -1px 0 #090a0c,
+    -1px 1px 0 #090a0c,
+    0 2px 0 #090a0c;
+}
+.session-chip .label {
+  color: #f2f2f2;
+}
+.session-chip .val {
+  color: var(--mc-gold);
+}
+.session-chip.overtime .val {
+  color: #ffdf6b;
+}
+.session-chip .val.pos,
+.session-chip .val.neg {
+  color: inherit;
+}
+
+/* ==================== ADJUST CONTROLS ==================== */
+.adj-btn {
+  position: relative;
+  border-radius: 0;
+  background: #484b56;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-out);
+  color: #ffffff;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #090a0c;
+  transition:
+    transform 0.08s steps(2),
+    background 0.1s steps(2);
+}
+.adj-btn::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.adj-btn:active {
+  background: var(--mc-grass);
+  box-shadow: var(--mc-bevel-in);
+  transform: translateY(1px);
+}
+
+.adj-input {
+  border-radius: 0;
+  background: #0e0f12;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-in);
+  color: var(--mc-xp);
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.adj-input:focus {
+  border-color: var(--mc-gold);
+  color: var(--mc-gold);
+}
+
+/* ==================== LAPS LIST (CHEST & HOTBAR SLOTS) ==================== */
+.laps {
+  scrollbar-color: var(--mc-grass) #0e0f12;
+}
+.laps::-webkit-scrollbar-thumb {
+  background: var(--mc-grass);
+  border: 2px solid #090a0c;
+  border-radius: 0;
+}
+
+.lap-row {
+  position: relative;
+  background: #1c1e24;
+  border: 2px solid #090a0c;
+  border-bottom: 2px solid #090a0c;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.08),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+  padding-left: 18px;
+  margin-bottom: 4px;
+}
+/* Пиксельная сфера опыта / руда слева у каждой записи круга */
+.lap-row::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  background: var(--mc-xp);
+  box-shadow:
+    inset 2px 2px 0 #d4ff9e,
+    0 0 0 1px #090a0c;
+  pointer-events: none;
+}
+/* Пиксельный уголок блока в правом нижнем углу строки */
+.lap-row::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--mc-grass-light) 0 4px,
+    var(--mc-dirt) 4px 8px
+  );
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.lap-row .idx {
+  color: var(--mc-gold);
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.lap-row .lapval {
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.lap-row .totval {
+  color: var(--text-dim);
+}
+.lap-row .hdr {
+  color: var(--mc-grass-light);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+
+/* Лучший круг: Алмазная руда (Diamond) */
+.lap-row.best {
+  background: #16292d;
+  box-shadow:
+    inset 2px 2px 0 rgba(78, 228, 232, 0.32),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.55);
+}
+.lap-row.best::before {
+  background: var(--mc-diamond);
+  box-shadow:
+    inset 2px 2px 0 #ffffff,
+    0 0 0 1px #090a0c,
+    0 0 8px rgba(78, 228, 232, 0.6);
+}
+.lap-row.best .lapval {
+  color: var(--mc-diamond);
+  font-weight: 700;
+}
+
+/* Худший круг: Лава / Красный камень (Redstone) */
+.lap-row.worst {
+  background: #2b1618;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 42, 42, 0.3),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.55);
+}
+.lap-row.worst::before {
+  background: var(--mc-redstone);
+  box-shadow:
+    inset 2px 2px 0 #ff9e9e,
+    0 0 0 1px #090a0c,
+    0 0 8px rgba(255, 42, 42, 0.55);
+}
+.lap-row.worst .lapval {
+  color: #ff6b6b;
+  font-weight: 700;
+}
+
+.empty-laps {
+  position: relative;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+
+.empty-laps::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin: 8px auto 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--mc-grass) 0 8px,
+    var(--mc-dirt) 8px 16px
+  );
+  border: 1px solid #090a0c;
+}
+
+/* ==================== ACTION BUTTONS (CLASSIC MINECRAFT 3D BUTTONS) ==================== */
+.btn-round {
+  position: relative;
+  border-radius: 0;
+  background: #4e525e;
+  color: #ffffff;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-out);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #1e1f24;
+  transition:
+    transform 0.08s steps(2),
+    background 0.1s steps(2);
+}
+/* Внутренняя пиксельная рамка */
+.btn-round::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+/* Пиксельный блик-полоска внизу кнопки */
+.btn-round::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+.btn-round:active:not(:disabled) {
+  box-shadow: var(--mc-bevel-in);
+  transform: translateY(2px);
+}
+
+/* Главная кнопка (Start / Lap) — культовая зелёная кнопка Minecraft Play */
+.btn-round.primary {
+  background: var(--mc-grass);
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #1d4411;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-grass-light),
+    inset -3px -3px 0 var(--mc-grass-dark),
+    0 0 0 2px #090a0c;
+}
+.btn-round.primary::before {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.btn-round.primary::after {
+  background: var(--mc-xp);
+}
+.btn-round.primary:active:not(:disabled) {
+  background: var(--mc-grass-dark);
+  box-shadow:
+    inset 3px 3px 0 #18380e,
+    inset -2px -2px 0 var(--mc-grass),
+    0 0 0 2px #090a0c;
+}
+
+/* Кнопка сброса — блок TNT с белой пороховой лентой */
+.btn-round.danger {
+  color: #ffffff;
+  background: #c92a2a;
+  text-shadow: 2px 2px 0 #4a0d0d;
+  border-color: #090a0c;
+  box-shadow:
+    inset 3px 3px 0 #f05454,
+    inset -3px -3px 0 #7a1414,
+    0 0 0 2px #090a0c;
+}
+.btn-round.danger::before {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+/* Фирменная белая пиксельная полоса блока TNT */
+.btn-round.danger::after {
+  width: 32px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #f2f2f2 0 6px, #1c1c1c 6px 8px);
+}
+.btn-round.danger:active:not(:disabled) {
+  background: #8f1919;
+  box-shadow:
+    inset 3px 3px 0 #4a0d0d,
+    inset -2px -2px 0 #c92a2a,
+    0 0 0 2px #090a0c;
+}
+
+/* ==================== TOAST (MINECRAFT ADVANCEMENT POPUP) ==================== */
+.toast {
+  border-radius: 0;
+  background: #212124;
+  color: #ffffff;
+  font-weight: 700;
+  border: 2px solid #090a0c;
+  box-shadow:
+    inset 3px 3px 0 #55555d,
+    inset -3px -3px 0 #121215,
+    0 6px 18px rgba(0, 0, 0, 0.75);
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.toast::before {
+  content: "❖ ";
+  color: var(--mc-diamond);
+}
+.toast::after {
+  content: " [ADVANCEMENT]";
+  font-size: 0.78em;
+  color: var(--mc-gold);
+}
+
+/* ==================== MODAL (CRAFTING TABLE / INVENTORY GUI) ==================== */
+.modal-backdrop {
+  background: rgba(9, 10, 12, 0.8);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.modal {
+  position: relative;
+  border-radius: 0;
+  background-color: #262830;
+  background-image: var(--mc-deepslate-pattern);
+  background-size: 64px 64px;
+  border: 3px solid #090a0c;
+  box-shadow:
+    inset 4px 4px 0 #575b6b,
+    inset -4px -4px 0 #14151a,
+    0 12px 32px rgba(0, 0, 0, 0.85);
+}
+/* Пиксельный слой травы и земли по верхнему краю окна */
+.modal::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(
+    180deg,
+    var(--mc-grass-light) 0 2px,
+    var(--mc-grass) 2px 4px,
+    var(--mc-dirt) 4px 6px
+  );
+  pointer-events: none;
+}
+/* Штамп верстака в нижнем углу */
+.modal::after {
+  content: "CRAFTING // 3x3";
+  position: absolute;
+  bottom: 5px;
+  right: 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--mc-gold);
+  opacity: 0.7;
+  text-shadow: 1px 1px 0 #090a0c;
+  pointer-events: none;
+}
+
+.modal p {
+  color: #cfd3dc;
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.modal input {
+  border-radius: 0;
+  background: #0e0f12;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-in);
+  color: var(--mc-xp);
+  font-weight: 700;
+}
+.modal input:focus {
+  border-color: var(--mc-gold);
+  color: var(--mc-gold);
+}
+
+.modal-actions .cancel {
+  border-radius: 0;
+  background: #4e525e;
+  color: #ffffff;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-out);
+  text-shadow: 1px 1px 0 #090a0c;
+}
+.modal-actions .save {
+  border-radius: 0;
+  background: var(--mc-grass);
+  color: #ffffff;
+  font-weight: 700;
+  border: 2px solid #090a0c;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-grass-light),
+    inset -3px -3px 0 var(--mc-grass-dark),
+    0 0 0 2px #090a0c;
+  text-shadow: 1px 1px 0 #1d4411;
+}
+
+/* ==================== THEME SELECTOR (RESOURCE PACK CARDS) ==================== */
+.theme-option {
+  position: relative;
+  border-radius: 0;
+  background-color: #23252d;
+  background-image: var(--mc-deepslate-pattern);
+  background-size: 48px 48px;
+  border: 2px solid #090a0c;
+  box-shadow: var(--mc-bevel-out);
+  color: #ffffff;
+}
+/* Блок травы сбоку карточки ресурспака */
+.theme-option::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(
+    180deg,
+    var(--mc-grass-light) 0 28%,
+    var(--mc-grass) 28% 45%,
+    var(--mc-dirt) 45% 100%
+  );
+  pointer-events: none;
+}
+/* Пиксельный уголок алмаза / золота */
+.theme-option::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 6px;
+  height: 6px;
+  background: #555966;
+  box-shadow: 0 0 0 1px #090a0c;
+  pointer-events: none;
+}
+
+.theme-option.active {
+  background-color: #1f331c;
+  box-shadow:
+    inset 3px 3px 0 var(--mc-grass-light),
+    inset -3px -3px 0 var(--mc-grass-dark),
+    0 0 0 2px #090a0c;
+}
+.theme-option.active::before {
+  background: linear-gradient(180deg, #b8ff7a 0 40%, var(--mc-xp) 40% 100%);
+}
+.theme-option.active::after {
+  background: var(--mc-diamond);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    0 0 0 1px #090a0c;
+}
+
+.theme-swatch {
+  border-radius: 0;
+  border: 2px solid #090a0c;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35);
+}
+.theme-desc {
+  color: var(--text-dim);
+}
+.theme-check {
+  color: var(--mc-xp);
+  text-shadow: 1px 1px 0 #090a0c;
+}

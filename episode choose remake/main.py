@@ -77,7 +77,16 @@ class Main:
                     self.games, self.stat, duration
                 )  # processing game
 
-        if response == "finish":
+        if response is None:
+            response = response = finished_process(
+                self.games,
+                self.stat,
+                self.empty_messages,
+                self.titles,
+                False,
+                durations,
+            )
+        elif response == "finish":
             response = finished_process(
                 self.games,
                 self.stat,
