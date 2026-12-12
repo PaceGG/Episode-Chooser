@@ -18,11 +18,13 @@ thumbnal_formats = {".png", ".jpg"}
 
 def set_eng_layout():
     window_handle = win32gui.GetForegroundWindow()
-    result = win32api.SendMessage(window_handle, 0x0050, 0, 0x04090409)
+    result = win32api.SendMessage(window_handle, 0x0050, 0, 0x04090409)  # pyright: ignore[reportArgumentType, reportUnknownMemberType]
     return result
 
 
-def move_files(target_dir: Path, start_index: int, game_name, initial_episode_number):
+def move_files(
+    target_dir: Path, start_index: int, game_name: str, initial_episode_number: int
+):
     obs_dir = paths.video_dir / "OBS"
     video_сtime = 0
     episode_number = initial_episode_number
@@ -41,7 +43,9 @@ def move_files(target_dir: Path, start_index: int, game_name, initial_episode_nu
                 move_file(file, target_dir)
 
 
-def move_video(file: Path, target_dir, index, game_name, episode_number):
+def move_video(
+    file: Path, target_dir: Path, index: int, game_name: str, episode_number: int
+):
     video_ctime = file.stat().st_birthtime
 
     if file.stem.isdigit():
@@ -56,7 +60,7 @@ def move_video(file: Path, target_dir, index, game_name, episode_number):
     return video_ctime
 
 
-def move_image(file: Path, target_dir, index, video_ctime):
+def move_image(file: Path, target_dir: Path, index: int, video_ctime: float):
     image_ctime = file.stat().st_birthtime
     timecode = seconds_to_hhmmss(image_ctime - video_ctime)
 
@@ -65,7 +69,7 @@ def move_image(file: Path, target_dir, index, video_ctime):
     move_file(file, target_dir, new_name)
 
 
-def move_file(file: Path, target_dir: Path, new_name=None):
+def move_file(file: Path, target_dir: Path, new_name: str | None = None):
     if new_name is None:
         new_name = file.name
     if file.name == new_name and file.parent == target_dir:
@@ -91,7 +95,7 @@ def move_file(file: Path, target_dir: Path, new_name=None):
         return None
 
 
-def move_thumbnails(dir: Path, target_dir_name=""):
+def move_thumbnails(dir: Path, target_dir_name: str = ""):
     if not target_dir_name:
         target_dir_name = "!main"
     else:
@@ -108,7 +112,7 @@ def move_thumbnails(dir: Path, target_dir_name=""):
             move_file(file, target_dir)
 
 
-def create_game_folder(video_dir: Path, extra_name=""):
+def create_game_folder(video_dir: Path, extra_name: str = ""):
     video_dir.mkdir(exist_ok=True)
     previews_dir = video_dir / "previews"
     previews_dir.mkdir(exist_ok=True)
@@ -125,7 +129,7 @@ def create_game_folder(video_dir: Path, extra_name=""):
     extra_name_dir.mkdir(exist_ok=True)
 
 
-def header_rename(game_name: str) -> Path:
+def header_rename(game_name: str):
     headers_dir = Path.joinpath(paths.video_dir, "headers")
     header_path = Path.joinpath(headers_dir, game_name)
 
@@ -188,7 +192,7 @@ def save_image_from_url(url: str, save_path: Path) -> Path | None:
         return None
 
 
-def intc(s):
+def intc(s: str) -> str:
     n = ""
     for c in s:
         if c.isdigit():
@@ -289,7 +293,7 @@ def exit(text: str = ""):
         ...
 
 
-def plural(word: str, count):
+def plural(word: str, count: int):
     plural_map = {"лишнее": ["лишнее", "лишних"], "его": ["его", "их"]}
 
     if word not in plural_map.keys():
@@ -303,7 +307,7 @@ def plural(word: str, count):
     return plural_map[word][index]
 
 
-def debug(s, debug_on=False):
+def debug(s: str, debug_on: bool = False):
     if debug_on:
         print(s)
 
