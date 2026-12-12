@@ -224,6 +224,8 @@ def telegram_delay(
         mutable_kwargs: dict[str, object] = dict(kwargs)
         mutable_args: list[object] = list(args)
 
+        use_delay = bool(mutable_kwargs.pop("delay", True))
+
         msg_id: int | None = None
 
         if func_name in ("edit_message", "edit_caption", "delete_message"):
@@ -328,6 +330,9 @@ def telegram_delay(
             )
 
         except requests.exceptions.RequestException:
+            if not use_delay:
+                raise  # или return None, если не нужно пробрасывать ошибку
+
             if func_name in ("send_message", "send_image"):
                 temp_id = save_failed_send(
                     func_name,

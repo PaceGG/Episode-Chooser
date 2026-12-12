@@ -41,8 +41,9 @@ class DeleteMessageParams(TypedDict):
     message_id: int
 
 
+@in_thread(default=False)
 @telegram_delay
-def send_message(text: str) -> int:
+def send_message(text: str, *, delay: bool = True, in_thread: bool = False) -> int:
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     chat_id = cast(str, CHAT_ID)
     params = {"chat_id": chat_id, "text": text}
@@ -52,8 +53,15 @@ def send_message(text: str) -> int:
     return message_id
 
 
+@in_thread(default=False)
 @telegram_delay
-def send_image(image_path: Path, caption: str | None = None):
+def send_image(
+    image_path: Path,
+    caption: str | None = None,
+    *,
+    delay: bool = True,
+    in_thread: bool = False,
+):
     url = f"https://api.telegram.org/bot{bot_token}/sendPhoto"
     with open(image_path, "rb") as f:
         files = {"photo": f}
@@ -67,7 +75,13 @@ def send_image(image_path: Path, caption: str | None = None):
 @in_thread
 @telegram_delay
 # pinned info message id = 1208
-def edit_message(new_text: str, message_id: int = 1208):
+def edit_message(
+    new_text: str,
+    message_id: int = 1208,
+    *,
+    delay: bool = True,
+    in_thread: bool = True,
+):
     url = f"https://api.telegram.org/bot{bot_token}/editMessageText"
     chat_id = cast(str, CHAT_ID)
     params: EditMessageParams = {
@@ -81,7 +95,13 @@ def edit_message(new_text: str, message_id: int = 1208):
 
 @in_thread
 @telegram_delay
-def edit_caption(new_caption: str, message_id: int):
+def edit_caption(
+    new_caption: str,
+    message_id: int,
+    *,
+    delay: bool = True,
+    in_thread: bool = True,
+):
     url = f"https://api.telegram.org/bot{bot_token}/editMessageCaption"
     chat_id = cast(str, CHAT_ID)
     params: EditCaptionParams = {
@@ -93,8 +113,14 @@ def edit_caption(new_caption: str, message_id: int):
     return response.json()
 
 
+@in_thread(default=False)
 @telegram_delay
-def delete_message(message_id: int):
+def delete_message(
+    message_id: int,
+    *,
+    delay: bool = True,
+    in_thread: bool = False,
+):
     url = f"https://api.telegram.org/bot{bot_token}/deleteMessage"
     chat_id = cast(str, CHAT_ID)
     params: DeleteMessageParams = {"chat_id": chat_id, "message_id": message_id}
