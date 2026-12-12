@@ -10,10 +10,11 @@ import paths
 from telegram_utils import send_message, delete_message
 from time_format import time_format
 
+
 def save_data(stat: Data):
     data_file_path = Path(paths.root_dir) / "data.json"
 
-    with data_file_path.open('r+', encoding='utf-8') as file:
+    with data_file_path.open("r+", encoding="utf-8") as file:
         data = json.load(file)
         data["stat"] = stat.__dict__
         file.seek(0)
@@ -25,10 +26,13 @@ chdir(paths.project_dir)
 
 stat = Data("stat")
 
-if stat.time_info_message_id != -1: delete_message(stat.time_info_message_id)
+if stat.time_info_message_id != -1:
+    delete_message(stat.time_info_message_id)
 
 if stat.process_game_id == -1:
-    message_id = send_message("No process game")
+    message_id = send_message("No process game", delay=False, in_thread=False)
+    if not isinstance(message_id, int):
+        exit()
     stat.time_info_message_id = message_id
     save_data(stat)
     sleep(5)
@@ -45,9 +49,13 @@ time_limit = process_game.time_limit
 user_time = sum(get_duration()) // 60
 time_left = time_limit - user_time
 
-if time_left >= 0: message = f"{process_game.short_name}... {time_format(time_left)} [{process_game.content_time_format()}]"
-else: message = f"{process_game.short_name}... Complete!"
-message_id = send_message(message)
+if time_left >= 0:
+    message = f"{process_game.short_name}... {time_format(time_left)} [{process_game.content_time_format()}]"
+else:
+    message = f"{process_game.short_name}... Complete!"
+message_id = send_message(message, delay=False, in_thread=False)
+if not isinstance(message_id, int):
+    exit()
 stat.time_info_message_id = message_id
 
 save_data(stat)

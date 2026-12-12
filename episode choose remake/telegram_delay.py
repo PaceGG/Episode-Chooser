@@ -42,7 +42,9 @@ def _write_data(data: dict):
 
 
 def _get_next_temp_id(tasks: dict) -> int:
-    existing_ids = [int(k) for k in tasks.keys() if k.startswith("-") and int(k) <= -1000]
+    existing_ids = [
+        int(k) for k in tasks.keys() if k.startswith("-") and int(k) <= -1000
+    ]
     if not existing_ids:
         return -1000
     return min(existing_ids) - 1
@@ -50,9 +52,7 @@ def _get_next_temp_id(tasks: dict) -> int:
 
 def serialize_args(args, kwargs):
     s_args = [str(a) if isinstance(a, Path) else a for a in args]
-    s_kwargs = {
-        k: (str(v) if isinstance(v, Path) else v) for k, v in kwargs.items()
-    }
+    s_kwargs = {k: (str(v) if isinstance(v, Path) else v) for k, v in kwargs.items()}
     return s_args, s_kwargs
 
 
@@ -88,7 +88,13 @@ def telegram_delay(func):
     def wrapper(*args, **kwargs):
         func_name = func.__name__
 
-        msg_id = None
+        mutable_kwargs: dict[str, object] = dict(kwargs)
+        mutable_args: list[object] = list(args)
+
+        use_delay = bool(mutable_kwargs.pop("delay", True))
+
+        msg_id: int | None = None
+
         if func_name in ("edit_message", "edit_caption", "delete_message"):
             if "message_id" in kwargs:
                 msg_id = kwargs["message_id"]
@@ -122,7 +128,11 @@ def telegram_delay(func):
 
                     if key in data["tasks"]:
                         task = data["tasks"][key]
-                        new_content = args[0] if args else kwargs.get("new_text") or kwargs.get("new_caption")
+                        new_content = (
+                            args[0]
+                            if args
+                            else kwargs.get("new_text") or kwargs.get("new_caption")
+                        )
 
                         if task["func_name"] in ("send_message", "edit_message"):
                             if task["args"]:
@@ -142,6 +152,9 @@ def telegram_delay(func):
         try:
             return func(*args, **kwargs)
         except (requests.exceptions.Timeout, requests.exceptions.RequestException) as e:
+            if not use_delay:
+                return None
+
             if func_name in ("send_message", "send_image"):
                 temp_id = save_failed_send(func_name, s_args, s_kwargs)
                 return temp_id
@@ -153,10 +166,12 @@ def telegram_delay(func):
 
     return wrapper
 
+
 @in_thread
 def retry_failed_tasks(module_namespace=None):
     if module_namespace is None:
         import telegram_utils
+
         module_namespace = telegram_utils.__dict__
 
     with _file_lock:
@@ -193,4 +208,6 @@ def retry_failed_tasks(module_namespace=None):
 
         except Exception as e:
             ...
+
+
 retry_failed_tasks()
