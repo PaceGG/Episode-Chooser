@@ -18,7 +18,6 @@ from console_output import hr
 from console_output import warning_color, color_hex
 import controls
 import console_utils
-from typing import overload
 
 
 def get_short_name(name):
@@ -194,36 +193,14 @@ def clear_selection(games: list[Game]):
         game.is_selected = False
 
 
-@overload
-def select_game(
-    games: list[Game],
-    stat: Data,
-    skip_roulette: bool = False,
-    make_selection: Literal[True] = True,
-    allow_queue: bool = True,
-    allow_new_game: bool = True,
-) -> Game: ...
-
-
-@overload
-def select_game(
-    games: list[Game],
-    stat: Data,
-    skip_roulette: bool = False,
-    make_selection: Literal[False] = False,
-    allow_queue: bool = True,
-    allow_new_game: bool = True,
-) -> Game | None: ...
-
-
 def select_game(
     games: list[Game],
     stat: Data,
     skip_roulette=False,
-    make_selection: bool = True,
+    make_selection=True,
     allow_queue=True,
     allow_new_game=True,
-) -> Game | None:
+):
     # force new game (not in game list)
     selected_game = next((game for game in games[:2] if game.is_selected), None)
     if selected_game is not None:
@@ -282,7 +259,7 @@ def select_game(
 def run_game(games: list[Game], stat: Data):
     selected_game = get_selected_game(games)
 
-    print("Нажмите Enter, чтобы запустить...")
+    print(f"Нажмите Enter, чтобы запустить...")
     print(f"{selected_game.full_name}")
     print(
         f"::({time_format(selected_game.time_limit)}):: [{selected_game.content_time_format()}]\n"
