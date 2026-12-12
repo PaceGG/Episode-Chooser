@@ -206,10 +206,10 @@ def clear_selection(games: list[Game]):
 def select_game(
     games: list[Game],
     stat: Data,
-    skip_roulette=False,
+    skip_roulette: bool = False,
     make_selection: Literal[True] = True,
-    allow_queue=True,
-    allow_new_game=True,
+    allow_queue: bool = True,
+    allow_new_game: bool = True,
 ) -> Game: ...
 
 
@@ -217,10 +217,10 @@ def select_game(
 def select_game(
     games: list[Game],
     stat: Data,
-    skip_roulette=False,
+    skip_roulette: bool = False,
     make_selection: Literal[False] = False,
-    allow_queue=True,
-    allow_new_game=True,
+    allow_queue: bool = True,
+    allow_new_game: bool = True,
 ) -> Game | None: ...
 
 

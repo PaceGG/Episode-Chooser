@@ -4,7 +4,7 @@ import paths
 from game import select_game
 from directory_statistics import *
 from time_format import today, pc_date_format, short_date_format, time_format
-from os import system
+import subprocess
 import telegram_utils
 from console_output import (
     borders,
@@ -26,22 +26,27 @@ def print_info(
     games: list[Game], stat: Data, titles: list[Title], print_flag: bool = True
 ):
     # print(select_game(games, stat, make_selection=False))
+    is_select_forced = bool(
+        select_game(games, stat, make_selection=False, allow_new_game=False)
+    )
     info = get_info(
         games,
         stat,
-        select_game(games, stat, make_selection=False, allow_new_game=False),
+        is_select_forced,
         titles,
     )
     pc_info = info["pc"]
     if print_flag:
-        system("cls")
+        subprocess.run("cls", shell=True)
         print(pc_info)
 
     tg_info = info["tg"]
     telegram_utils.edit_message(tg_info)
 
 
-def get_info(games: list[Game], stat: Data, is_select_forced, titles):
+def get_info(
+    games: list[Game], stat: Data, is_select_forced: bool, titles: list[Title]
+):
     pc_info = ""
     tg_info = ""
 
@@ -91,7 +96,7 @@ def get_info(games: list[Game], stat: Data, is_select_forced, titles):
     return {"pc": pc_info, "tg": tg_info}
 
 
-def disk_info(games: list[Game], titles: list):
+def disk_info(games: list[Game], titles: list[Title]):
     info_str = ""
 
     free_space = disk_usage(str(paths.video_dir.drive)).free / 1024 / 1024 / 1024
@@ -183,7 +188,7 @@ def get_snowrunner_info(stat: Data, sr_game: Game):
     return {"pc": pc_info, "tg": tg_info}
 
 
-def get_chance_info(games: list[Game], stat: Data, is_select_forced):
+def get_chance_info(games: list[Game], stat: Data, is_select_forced: bool):
     selected_game = next((game for game in games if game.is_selected), None)
 
     pc_info = ""
