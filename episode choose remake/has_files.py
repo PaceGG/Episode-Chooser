@@ -29,38 +29,37 @@ def _iter_directories(directory: Path | Iterable[Path]) -> Iterable[Path]:
 
 
 def has_files(
-    directory: Path | list[Path],
-    extension: str | list[str],
-) -> bool:
+    directory: Path | Iterable[Path],
+    extension: str | Iterable[str],
+) -> list[Path]:
     """
-    Проверяет, есть ли хотя бы один файл с указанным расширением
-    (или любым из указанных) в директории/директориях и во всех
-    вложенных поддиректориях на любую глубину.
+    Возвращает список всех файлов с указанным расширением
+    (или любым из указанных) в директории/директориях
+    и во всех вложенных поддиректориях.
 
-    :param directory: одна директория или список директорий
+    :param directory: одна директория или итерируемый список директорий
     :param extension: одно расширение или список расширений
-                      (с точкой или без — нормализуется)
-    :return: True, если найден хотя бы один подходящий файл
+    :return: список найденных файлов Path
     """
     extensions = _normalize_extensions(extension)
     if not extensions:
-        return False
+        return []
+
+    found_files: list[Path] = []
 
     for root in _iter_directories(directory):
         if not root.is_dir():
             continue
 
         for ext in extensions:
-            # rglob рекурсивно обходит все поддиректории на любую глубину
             for path in root.rglob(f"*{ext}"):
-                if path.is_file():
-                    return True
+                if path.is_file() and path not in found_files:
+                    found_files.append(path)
 
-    return False
+    return found_files
 
 
 if __name__ == "__main__":
-    obs_dir = video_dir / "OBS"
-    has_videos = has_files(obs_dir, ["mkv", "mp4"])
+    videos = has_files(video_dir, ["mkv", "mp4"])
 
-    print(has_videos)
+    print(videos)
