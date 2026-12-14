@@ -422,6 +422,7 @@ def finished_process(
     elif user_content_time == "-":
         user_content_time = 0
         is_last_session = True
+        is_final = True
     else:
         user_content_time = int(user_content_time)
     processed_game.content_time += user_content_time
