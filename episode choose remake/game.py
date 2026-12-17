@@ -350,6 +350,7 @@ def finished_process(
         duration = 120
     count_videos = get_count_videos()
 
+    # get_user_time
     if not is_last_session:
         print(f"В {processed_game.colored_name}")
         print(f"есть {count_videos} видео продолжительностью {int(duration)} минут.")
@@ -390,6 +391,7 @@ def finished_process(
 
     print("\n" * 4)
 
+    # get_content_time
     if not is_last_session:
         try:
             bufer_user_content_time = (
