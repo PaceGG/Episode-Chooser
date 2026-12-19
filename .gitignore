@@ -6,6 +6,7 @@ episode choose remake/__pycache__
 episode choose remake/data.json
 episode choose remake/tests.py
 episode choose remake/snowrunner utilities/dist
+episode choose remake/tests
 *.xlsm
 *.xlsx
 
