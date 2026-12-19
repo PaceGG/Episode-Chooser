@@ -403,7 +403,7 @@ def finished_process(
 
     if user_content_time == "":
         user_content_time = stopwatch_time
-    elif str(user_content_time).isdigit():
+    elif is_number(user_content_time):
         val = int(user_content_time)
         if val >= 30:
             user_content_time = val - 40 * get_count_videos()
