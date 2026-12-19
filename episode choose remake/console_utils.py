@@ -1,6 +1,6 @@
 from util import get_stopwatch_time
 import controls
-from typing import overload, Literal
+from typing import overload, Literal, cast
 
 
 @overload
@@ -64,9 +64,12 @@ def get_time(
     return user_content_time
 
 
-def get_user_time(default: int = 0):
-    return get_time(
-        allow_final=True, prompt="Время:", allowed_controls=["W"], default=default
+def get_user_time(default: int = 0) -> int | Literal["-", "W"]:
+    return cast(
+        int | Literal["-", "W"],
+        get_time(
+            allow_final=True, prompt="Время:", allowed_controls=["W"], default=default
+        ),
     )
 
 
