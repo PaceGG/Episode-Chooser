@@ -9,6 +9,11 @@ from pathlib import Path
 import difflib
 from time_format import seconds_to_hhmmss
 from steam_utils import select_header_by_game_name
+from pyperclip import paste
+import json
+from typing import Literal
+from dataclasses import dataclass
+import typedload
 
 video_formats = {".mp4", ".mkv"}
 image_formats = {".png"}
@@ -202,6 +207,28 @@ def sumtime(time: str):
         time += ":00"
     time_split = time.split(":")
     return int(time_split[-2]) + int(time_split[-3]) * 60
+
+
+@dataclass
+class StopwatchResponse:
+    checkKey: Literal["episode_chooser"]
+    sessionRemainingMinutes: int
+
+
+def get_stopwatch_time() -> int:
+    time = 0
+
+    try:
+        clipboard = paste()
+        raw_data = json.loads(clipboard)
+        data = typedload.load(raw_data, StopwatchResponse)
+        clipboard_time = data.sessionRemainingMinutes
+        time = clipboard_time
+        print(f"В буфере обмена есть время контента: {clipboard_time}")
+    except:
+        ...
+
+    return time
 
 
 def count_extra_videos(durations: list[int], limit: int):

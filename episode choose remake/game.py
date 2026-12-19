@@ -392,14 +392,9 @@ def finished_process(
     print("\n" * 4)
 
     # get_content_time
+    stopwatch_time = 0
     if not is_last_session:
-        try:
-            bufer_user_content_time = (
-                sumtime(paste().split("\n")[-2].split()[1]) - 40 * get_count_videos()
-            )
-            print(f"В буфере обмена есть время контента: {bufer_user_content_time}")
-        except:
-            bufer_user_content_time = 0
+        stopwatch_time = get_stopwatch_time()
         user_content_time = controls.get(
             ["-"], with_numbers=True, prompt="Введите продолжительность контента: "
         )
@@ -407,7 +402,7 @@ def finished_process(
         user_content_time = "-"
 
     if user_content_time == "":
-        user_content_time = bufer_user_content_time
+        user_content_time = stopwatch_time
     elif str(user_content_time).isdigit():
         val = int(user_content_time)
         if val >= 30:
@@ -422,7 +417,7 @@ def finished_process(
             - 40 * get_count_videos()
         )
     elif user_content_time == "-":
-        user_content_time = 0
+        user_content_time = int(input("Введите продолжительность контента")) or 0
         is_last_session = True
         is_final = True
     else:
