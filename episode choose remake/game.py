@@ -355,14 +355,7 @@ def finished_process(
     if not is_last_session:
         print(f"В {processed_game.colored_name}")
         print(f"есть {count_videos} видео продолжительностью {int(duration)} минут.")
-        if extra_videos > 0:
-            print(
-                warning_color(
-                    f"{extra_videos} {plural('лишнее', extra_videos)} видео. Переместите {plural('его', extra_videos)}"
-                )
-            )
-            # TODO: автоматическое перемещение лишних видео
-            exit()
+        videos_errors.print_warnings()
         print("Добавить их к сумме?")
         user_time = console_utils.get_user_time(default=duration)
     else:

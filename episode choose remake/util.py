@@ -242,6 +242,7 @@ class VideosErrors:
             total_duration_limit: Ограничение на общую максимальную продолжительность видео
             min_duration: Минимальная продолжительность одного видео
         """
+        self.has_errors = True
         self.extra_videos_count = 0
         self.short_videos_count = 0
 
@@ -250,8 +251,10 @@ class VideosErrors:
         for duration in durations:
             if total_duration > total_duration_limit:
                 self.extra_videos_count += 1
+                self.has_errors = True
             if duration < min_duration:
                 self.short_videos_count += 1
+                self.has_errors = True
 
             total_duration += duration
 
@@ -269,6 +272,9 @@ class VideosErrors:
                     f"{self.extra_videos_count} {plural('короткое', self.extra_videos_count)} видео. Проверьте {plural('его', self.extra_videos_count)}"
                 )
             )
+
+        if self.has_errors:
+            exit()
 
 
 def find_best_match(
