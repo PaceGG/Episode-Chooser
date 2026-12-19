@@ -14,7 +14,7 @@ import json
 from typing import Literal
 from dataclasses import dataclass
 import typedload
-from console_output import warning_color
+from console_output import warning_color, error_color
 
 video_formats = {".mp4", ".mkv"}
 image_formats = {".png"}
@@ -258,8 +258,8 @@ class VideosErrors:
     def print_warnings(self):
         if self.extra_videos_count > 0:
             print(
-                warning_color(
-                    f"{self.extra_videos_count} {plural('лишнее', self.extra_videos_count)} видео. Переместите {plural('его', self.extra_videos_count)}"
+                error_color(
+                    f"!! {self.extra_videos_count} {plural('лишнее', self.extra_videos_count)} видео. Переместите {plural('его', self.extra_videos_count)} !!"
                 )
             )
 

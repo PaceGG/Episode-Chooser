@@ -24,6 +24,10 @@ def warning_color(text: str):
     return color_hex(text, "#FFD000")
 
 
+def error_color(text: str):
+    return color_hex(text, "#FF0000")
+
+
 def hr(text: str = "", width: int = 42, char: str = "=", color: str = "#ffffff") -> str:
     if visible_length(text) > width:
         return color_hex(text, color) + "\n"
