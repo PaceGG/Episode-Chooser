@@ -373,12 +373,8 @@ def finished_process(
     elif user_time == "-":
         user_time = games[process_game_id].time_limit
         is_last_session = True
-    elif ":" in str(user_time):
-        user_time = sumtime(user_time)
     elif user_time in {"W", "w"}:
         return processed_game.game_path
-    else:
-        user_time = int(user_time)
     processed_game.user_time = user_time
     equalize_time_limit(games, stat)
 
@@ -393,13 +389,18 @@ def finished_process(
     print("\n" * 4)
 
     # get_content_time
+    get_content_time_prompt = "Введите продолжительность контента: "
     if not is_last_session:
-        user_content_time = console_utils.get_time(allow_final=True)
+        user_content_time = console_utils.get_time(
+            allow_final=True, prompt=get_content_time_prompt
+        )
     else:
         user_content_time = "-"
 
     if user_content_time == "-":
-        user_content_time = console_utils.get_time(allow_final=False)
+        user_content_time = console_utils.get_time(
+            allow_final=False, prompt=get_content_time_prompt
+        )
         is_last_session = True
         is_final = True
     processed_game.content_time += user_content_time
