@@ -66,3 +66,23 @@ def get_time(
     if user_content_time == "-":
         return "-"
     return user_content_time
+
+
+def get_user_time():
+    return get_time(allow_final=True, prompt="Время:", allowed_controls=["W"])
+
+
+@overload
+def get_content_time(allow_final: Literal[False]) -> int: ...
+
+
+@overload
+def get_content_time(allow_final: Literal[True]) -> int | Literal["-"]: ...
+
+
+def get_content_time(allow_final: bool):
+    return get_time(
+        allow_final=allow_final,
+        prompt="Введите продолжительность контента: ",
+        use_stopwatch=True,
+    )
