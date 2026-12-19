@@ -1,11 +1,29 @@
 from util import get_stopwatch_time
+import controls
+from typing import overload, Literal
 
 
-def get_time() -> int | str:
-    try:
-        print(f"В буфере обмена есть время контента: {bufer_user_content_time}")
-    except:
-        bufer_user_content_time = 0
+@overload
+def get_time(allow_final: Literal[False] = False) -> int: ...
+
+
+@overload
+def get_time(allow_final: Literal[True] = True) -> int | Literal["-"]: ...
+
+
+def get_time(allow_final: bool = False):
+    stopwatch_time = get_stopwatch_time()
+    allowed_controls: list[str] = []
+    if allow_final:
+        allowed_controls.append("-")
     user_content_time = controls.get(
-        ["-"], with_numbers=True, prompt="Введите продолжительность контента: "
+        allowed_controls,
+        with_numbers=True,
+        prompt="Введите продолжительность контента: ",
     )
+
+    if user_content_time == "":
+        return stopwatch_time
+    if user_content_time == "-":
+        return "-"
+    return user_content_time

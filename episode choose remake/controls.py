@@ -80,6 +80,11 @@ def get(
     with_numbers: bool = False,
     with_empty: bool = True,
 ) -> str | int:
+    """
+    Возвращает строку из allowed\n
+    при with_numbers может вернуть int\n
+    при with_empty может вернуть пустую строку\n
+    """
     controls, labels = get_controls_settings(allowed)
 
     print_controls(controls, labels)

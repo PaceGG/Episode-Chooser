@@ -17,6 +17,7 @@ import telegram_utils
 from console_output import hr
 from console_output import warning_color, color_hex
 import controls
+import console_utils
 
 
 def get_short_name(name):
@@ -392,36 +393,15 @@ def finished_process(
     print("\n" * 4)
 
     # get_content_time
-    stopwatch_time = 0
     if not is_last_session:
-        stopwatch_time = get_stopwatch_time()
-        user_content_time = controls.get(
-            ["-"], with_numbers=True, prompt="Введите продолжительность контента: "
-        )
+        user_content_time = console_utils.get_time(allow_final=True)
     else:
         user_content_time = "-"
 
-    if user_content_time == "":
-        user_content_time = stopwatch_time
-    elif is_number(user_content_time):
-        val = int(user_content_time)
-        if val >= 30:
-            user_content_time = val - 40 * get_count_videos()
-        else:
-            user_content_time = val
-    elif ":" in str(user_content_time):
-        user_content_time = sumtime(user_content_time) - 40 * get_count_videos()
-    elif " " in str(user_content_time):
-        user_content_time = (
-            sum([int(i) for i in user_content_time.split(" ") if i != ""])
-            - 40 * get_count_videos()
-        )
-    elif user_content_time == "-":
-        user_content_time = int(input("Введите продолжительность контента")) or 0
+    if user_content_time == "-":
+        user_content_time = console_utils.get_time(allow_final=False)
         is_last_session = True
         is_final = True
-    else:
-        user_content_time = int(user_content_time)
     processed_game.content_time += user_content_time
 
     add_titles(titles, processed_game, count_videos, is_final)
