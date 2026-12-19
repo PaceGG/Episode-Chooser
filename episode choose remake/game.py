@@ -364,7 +364,9 @@ def finished_process(
             # TODO: автоматическое перемещение лишних видео
             exit()
         print("Добавить их к сумме?")
-        user_time = controls.get(["W", "-"], with_numbers=True, prompt="Время: ")
+        user_time = console_utils.get_time(
+            allow_final=True, prompt="Время:", allowed_controls=["W"]
+        )
     else:
         user_time = "-"
 
@@ -373,7 +375,7 @@ def finished_process(
     elif user_time == "-":
         user_time = games[process_game_id].time_limit
         is_last_session = True
-    elif user_time in {"W", "w"}:
+    elif user_time == "W":
         return processed_game.game_path
     processed_game.user_time = user_time
     equalize_time_limit(games, stat)
@@ -392,14 +394,14 @@ def finished_process(
     get_content_time_prompt = "Введите продолжительность контента: "
     if not is_last_session:
         user_content_time = console_utils.get_time(
-            allow_final=True, prompt=get_content_time_prompt
+            allow_final=True, prompt=get_content_time_prompt, use_stopwatch=True
         )
     else:
         user_content_time = "-"
 
     if user_content_time == "-":
         user_content_time = console_utils.get_time(
-            allow_final=False, prompt=get_content_time_prompt
+            allow_final=False, prompt=get_content_time_prompt, use_stopwatch=True
         )
         is_last_session = True
         is_final = True

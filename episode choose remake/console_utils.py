@@ -8,6 +8,7 @@ def get_time(
     allow_final: Literal[False] = False,
     prompt: str = "",
     allowed_controls: Literal[None] = None,
+    use_stopwatch: bool = False,
 ) -> int: ...
 
 
@@ -16,6 +17,7 @@ def get_time(
     allow_final: Literal[True] = True,
     prompt: str = "",
     allowed_controls: Literal[None] = None,
+    use_stopwatch: bool = False,
 ) -> int | Literal["-"]: ...
 
 
@@ -25,6 +27,7 @@ def get_time(
     prompt: str = "",
     *,
     allowed_controls: list[str],
+    use_stopwatch: bool = False,
 ) -> int | str: ...
 
 
@@ -32,13 +35,17 @@ def get_time(
     allow_final: bool = False,
     prompt: str = "",
     allowed_controls: list[str] | None = None,
+    use_stopwatch: bool = False,
 ):
     """
     Возвращает int\n
     при allow_final может вернуть "-"\n
     при allowed_controls может вернуть одно из значений\n
     """
-    stopwatch_time = get_stopwatch_time()
+    if use_stopwatch:
+        stopwatch_time = get_stopwatch_time()
+    else:
+        stopwatch_time = 0
 
     if allowed_controls is None:
         allowed_controls = []
