@@ -17,6 +17,7 @@ import telegram_utils
 from console_output import hr
 from console_output import warning_color, color_hex
 import controls
+import console_utils
 
 
 def get_short_name(name):
@@ -363,21 +364,15 @@ def finished_process(
             # TODO: автоматическое перемещение лишних видео
             exit()
         print("Добавить их к сумме?")
-        user_time = controls.get(["W", "-"], with_numbers=True, prompt="Время: ")
+        user_time = console_utils.get_user_time(default=duration)
     else:
         user_time = "-"
 
-    if user_time == "":
-        user_time = duration
-    elif user_time == "-":
+    if user_time == "-":
         user_time = games[process_game_id].time_limit
         is_last_session = True
-    elif ":" in str(user_time):
-        user_time = sumtime(user_time)
-    elif user_time in {"W", "w"}:
+    elif user_time == "W":
         return processed_game.game_path
-    else:
-        user_time = int(user_time)
     processed_game.user_time = user_time
     equalize_time_limit(games, stat)
 
@@ -393,40 +388,14 @@ def finished_process(
 
     # get_content_time
     if not is_last_session:
-        try:
-            bufer_user_content_time = (
-                sumtime(paste().split("\n")[-2].split()[1]) - 40 * get_count_videos()
-            )
-            print(f"В буфере обмена есть время контента: {bufer_user_content_time}")
-        except:
-            bufer_user_content_time = 0
-        user_content_time = controls.get(
-            ["-"], with_numbers=True, prompt="Введите продолжительность контента: "
-        )
+        user_content_time = console_utils.get_content_time(allow_final=True)
     else:
         user_content_time = "-"
 
-    if user_content_time == "":
-        user_content_time = bufer_user_content_time
-    elif str(user_content_time).isdigit():
-        val = int(user_content_time)
-        if val >= 30:
-            user_content_time = val - 40 * get_count_videos()
-        else:
-            user_content_time = val
-    elif ":" in str(user_content_time):
-        user_content_time = sumtime(user_content_time) - 40 * get_count_videos()
-    elif " " in str(user_content_time):
-        user_content_time = (
-            sum([int(i) for i in user_content_time.split(" ") if i != ""])
-            - 40 * get_count_videos()
-        )
-    elif user_content_time == "-":
-        user_content_time = 0
+    if user_content_time == "-":
+        user_content_time = console_utils.get_content_time(allow_final=False)
         is_last_session = True
         is_final = True
-    else:
-        user_content_time = int(user_content_time)
     processed_game.content_time += user_content_time
 
     add_titles(titles, processed_game, count_videos, is_final)
