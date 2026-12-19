@@ -242,14 +242,14 @@ class VideosErrors:
             total_duration_limit: Ограничение на общую максимальную продолжительность видео
             min_duration: Минимальная продолжительность одного видео
         """
-        self.has_errors = True
+        self.has_errors = False
         self.extra_videos_count = 0
         self.short_videos_count = 0
 
         total_duration = 0
 
         for duration in durations:
-            if total_duration > total_duration_limit:
+            if total_duration >= total_duration_limit:
                 self.extra_videos_count += 1
                 self.has_errors = True
             if duration < min_duration:
@@ -269,7 +269,7 @@ class VideosErrors:
         if self.short_videos_count > 0:
             print(
                 warning_color(
-                    f"{self.extra_videos_count} {plural('короткое', self.extra_videos_count)} видео. Проверьте {plural('его', self.extra_videos_count)}"
+                    f"{self.short_videos_count} {plural('короткое', self.short_videos_count)} видео. Проверьте {plural('его', self.short_videos_count)}"
                 )
             )
 
