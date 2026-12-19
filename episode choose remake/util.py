@@ -14,6 +14,7 @@ import json
 from typing import Literal
 from dataclasses import dataclass
 import typedload
+from console_output import warning_color, error_color
 
 video_formats = {".mp4", ".mkv"}
 image_formats = {".png"}
@@ -231,19 +232,49 @@ def get_stopwatch_time() -> int:
     return time
 
 
-def count_extra_videos(durations: list[int], limit: int):
-    total = 0
-    count = 0
+class VideosErrors:
+    def __init__(
+        self, durations: list[int], total_duration_limit: int, min_duration: int
+    ):
+        """Продолжительность в секундах
+        Args:
+            durations: Последовательность продолжительностей видео
+            total_duration_limit: Ограничение на общую максимальную продолжительность видео
+            min_duration: Минимальная продолжительность одного видео
+        """
+        self.has_errors = False
+        self.extra_videos_count = 0
+        self.short_videos_count = 0
 
-    for duration in durations:
-        duration //= 60
-        if total < limit:
-            total += duration
-            count += 1
-        else:
-            break
+        total_duration = 0
 
-    return len(durations) - count
+        for duration in durations:
+            if total_duration >= total_duration_limit:
+                self.extra_videos_count += 1
+                self.has_errors = True
+            if duration < min_duration:
+                self.short_videos_count += 1
+                self.has_errors = True
+
+            total_duration += duration
+
+    def print_warnings(self):
+        if self.extra_videos_count > 0:
+            print(
+                error_color(
+                    f"!! {self.extra_videos_count} {plural('лишнее', self.extra_videos_count)} видео. Переместите {plural('его', self.extra_videos_count)} !!"
+                )
+            )
+
+        if self.short_videos_count > 0:
+            print(
+                warning_color(
+                    f"{self.short_videos_count} {plural('короткое', self.short_videos_count)} видео. Проверьте {plural('его', self.short_videos_count)}"
+                )
+            )
+
+        if self.has_errors:
+            exit()
 
 
 def find_best_match(
@@ -317,7 +348,11 @@ def exit(text: str = ""):
 
 
 def plural(word: str, count):
-    plural_map = {"лишнее": ["лишнее", "лишних"], "его": ["его", "их"]}
+    plural_map = {
+        "лишнее": ["лишнее", "лишних"],
+        "его": ["его", "их"],
+        "короткое": ["короткое", "коротких"],
+    }
 
     if word not in plural_map.keys():
         return word
