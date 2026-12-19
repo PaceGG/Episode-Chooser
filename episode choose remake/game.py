@@ -345,7 +345,7 @@ def finished_process(
     message_id = stat.process_game_message_id
     processed_game = games[process_game_id]
     duration = sum(durations) // 60
-    videos_errors = VideosErrors(durations, processed_game.time_limit, 20 * 60)
+    videos_errors = VideosErrors(durations, processed_game.time_limit * 60, 20 * 60)
 
     if is_last_session:
         duration = 120
