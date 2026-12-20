@@ -362,7 +362,7 @@ def finished_process(
         user_time = "-"
 
     if user_time == "-":
-        user_time = games[process_game_id].time_limit
+        user_time = max(games[process_game_id].time_limit, duration)
         is_last_session = True
     elif user_time == "W":
         return processed_game.game_path
