@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useAppDispatch } from "@/store";
 import { expireChange } from "@/store/slices/stopwatch.slice";
+
+const UNDO_MS = 10_000;
 
 // Mounted once per available operation, including a split with two buttons.
 // A freshly unblocked parent is mounted again with a full ten seconds.
@@ -14,11 +16,11 @@ export function UndoClock({
   paused: boolean;
 }) {
   const dispatch = useAppDispatch();
-  const left = useRef(10000);
-  useEffect(() => {
+  const left = useRef(UNDO_MS);
+  useLayoutEffect(() => {
     let frame = 0;
-    let last = performance.now();
-    if (selected) left.current = 10000;
+    let deadline: number | null = null;
+    if (selected) left.current = UNDO_MS;
     const buttons = document.querySelectorAll<HTMLElement>(
       '[data-undo="' + id + '"]',
     );
@@ -28,7 +30,10 @@ export function UndoClock({
     const paint = () => {
       const fade = Math.min(1, left.current / 180);
       for (const button of buttons) {
-        button.style.setProperty("--remaining", String(left.current / 10000));
+        button.style.setProperty(
+          "--remaining",
+          (100 * left.current) / UNDO_MS + "%",
+        );
         const row = button.closest<HTMLElement>("[data-deleted]");
         if (row) {
           row.style.opacity = String(fade);
@@ -39,25 +44,33 @@ export function UndoClock({
         } else button.style.opacity = String(fade);
       }
     };
-    const tick = (now: number) => {
-      left.current = Math.max(0, left.current - Math.max(0, now - last));
-      last = now;
+    const tick = () => {
+      if (deadline === null) return;
+      left.current = Math.max(0, deadline - performance.now());
       paint();
       if (left.current <= 0) dispatch(expireChange(id));
       else frame = requestAnimationFrame(tick);
     };
-    const resume = () => {
+    const pause = () => {
       cancelAnimationFrame(frame);
-      last = performance.now();
-      if (!document.hidden && !paused && !selected)
-        frame = requestAnimationFrame(tick);
+      if (deadline !== null) {
+        left.current = Math.max(0, deadline - performance.now());
+        deadline = null;
+      }
     };
-    paint();
-    resume();
-    document.addEventListener("visibilitychange", resume);
+    const sync = () => {
+      pause();
+      paint();
+      if (!document.hidden && !paused && !selected) {
+        deadline = performance.now() + left.current;
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
     return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", resume);
+      pause();
+      document.removeEventListener("visibilitychange", sync);
     };
   }, [dispatch, id, paused, selected]);
   return null;

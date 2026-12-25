@@ -1,5 +1,12 @@
 import { css } from "styled-components";
 export const editor = css`
+  --undo-fill: linear-gradient(
+    135deg,
+    #8d22746b,
+    #df2d7c6b,
+    #f65f626b,
+    #ff9f6e6b
+  );
   --editor-fill: var(--px-sunset-grad);
   --editor-selection: linear-gradient(115deg, #ff4fa34d, #58f3e531);
   --editor-accent: var(--px-aqua);

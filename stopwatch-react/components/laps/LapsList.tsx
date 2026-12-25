@@ -145,16 +145,12 @@ const LapRow = styled.div<{ $highlight?: "best" | "worst" }>`
     z-index: -2;
     box-shadow: var(--editor-shadow);
   }
-  button[data-undo]::after {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    background: var(--editor-fill);
-    border-radius: var(--editor-radius);
-    opacity: 0.42;
-    transform: scaleX(var(--remaining, 1));
-    transform-origin: left;
-    z-index: -1;
+  button[data-undo]::before {
+    --tint: color-mix(in srgb, var(--editor-fill) 42%, transparent);
+    background:
+      var(--undo-fill, linear-gradient(var(--tint), var(--tint))) left center /
+        var(--remaining, 100%) 100% no-repeat,
+      var(--editor-control);
   }
   svg {
     width: 19px;

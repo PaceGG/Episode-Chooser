@@ -701,6 +701,7 @@
   --editor-radius: 16px;
   --editor-control: linear-gradient(145deg, #ffffff38, #38bdf820);
   --editor-shadow: inset 0 1px #fff6, 0 3px 9px #05173840;
+  --undo-fill: linear-gradient(100deg, #38bdf86b, #a78bfa6b);
   --editor-fill: linear-gradient(100deg, #38bdf8, #a78bfa);
   --editor-selection: linear-gradient(115deg, #7dd3fc40, #8b5cf62b);
   --grain-size: 1.4;
@@ -1474,6 +1475,13 @@
     border: 2px solid #090a0c;
     box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35);
   `},G={meta:{id:"minecraft",fontStylesheet:"https://fonts.cdnfonts.com/css/minecraftia",name:"Майнкрафт",desc:"Пиксельный GUI, глубинный сланец и шкала опыта",themeColor:"#52a535",previewBg:"linear-gradient(180deg, #74c947 0%, #52a535 28%, #593d29 28%, #181a1f 100%)",previewAccent:"#4ee4e8"},colors:{bg:"#121316",surface:"#1d1f24",surface2:"#282b33",accent:"#52a535",accentSoft:"#4ee4e8",text:"#f2f2f2",textDim:"#9aa0a6",danger:"#d92626",border:"#3d414d",bestLap:"#4ee4e8",worstLap:"#ff6b6b",emptyText:"#9aa0a6"},typography:{fontFamily:'"Minecraftia", monospace',monoFontFamily:'ui-monospace, "Cascadia Code", "JetBrains Mono", monospace',labelLetterSpacing:"0.1em",labelPrefix:"",labelSuffix:"",totalPrefix:"",totalSuffix:"",toastPrefix:"❖ ",toastSuffix:" [ADVANCEMENT]"},shape:{modalRadius:"0px",inputRadius:"0px",chipRadius:"0px",iconBtnRadius:"0px",roundBtnRadius:"0px"},mixins:{editor:y,...C,...D,...E,...F}},H=b.m`
+  --undo-fill: linear-gradient(
+    135deg,
+    #8d22746b,
+    #df2d7c6b,
+    #f65f626b,
+    #ff9f6e6b
+  );
   --editor-fill: var(--px-sunset-grad);
   --editor-selection: linear-gradient(115deg, #ff4fa34d, #58f3e531);
   --editor-accent: var(--px-aqua);
