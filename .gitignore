@@ -9,6 +9,7 @@ episode choose remake/snowrunner utilities/dist
 episode choose remake/tests
 *.xlsm
 *.xlsx
+*.zip
 
 *.json
 *.txt
