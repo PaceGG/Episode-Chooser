@@ -7,7 +7,7 @@ import { useAppSelector } from "@/store";
 
 const ToastBanner = styled.div<{ $visible: boolean }>`
   position: fixed;
-  bottom: calc(120px + env(safe-area-inset-bottom));
+  top: calc(66px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%)
     translateY(${({ $visible }) => ($visible ? "0" : "20px")});
@@ -21,9 +21,23 @@ const ToastBanner = styled.div<{ $visible: boolean }>`
     opacity 0.25s ease,
     transform 0.25s ease;
   z-index: 100;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 94vw;
+  white-space: normal;
+  text-align: center;
 
   ${({ theme }) => theme.mixins.toast}
+
+  body:has([data-expanded=true]) & {
+    top: calc(9px + env(safe-area-inset-top));
+    left: 12px;
+    transform: none;
+    max-width: calc(100vw - 148px);
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 7px 10px;
+    border-radius: 14px;
+  }
 
   &::before {
     content: "${({ theme }) => theme.typography.toastPrefix}";

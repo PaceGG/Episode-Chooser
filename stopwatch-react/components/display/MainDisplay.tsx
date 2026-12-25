@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { formatTime } from "@/core/utils/time.utils";
 import { useStopwatchTicker } from "@/providers/StopwatchTickerContext";
 import { useAppSelector } from "@/store";
+import { LapCounter } from "./LapCounter";
 import { TimeAdjustPanel } from "./TimeAdjustPanel";
 
 const DisplaySection = styled.main`
@@ -101,15 +102,17 @@ export function MainDisplay({ kbOpen }: { kbOpen: boolean }) {
     <DisplaySection>
       <LapLabel $visible={Boolean(labelText)}>{labelText}</LapLabel>
 
-      <LapTime $paused={isPaused} $kbOpen={kbOpen}>
-        {formatTime(currentLapMs, false)}
+      <LapTime data-current="" $paused={isPaused} $kbOpen={kbOpen}>
+        <LapCounter ms={currentLapMs} />
       </LapTime>
 
       <TotalTime $visible={hasLaps}>
         {hasLaps ? `Общее: ${formatTime(totalMs, true)}` : ""}
       </TotalTime>
 
-      <TimeAdjustPanel kbOpen={kbOpen} />
+      <div className="adjust-wrap" style={{ display: "contents" }}>
+        <TimeAdjustPanel kbOpen={kbOpen} />
+      </div>
     </DisplaySection>
   );
 }

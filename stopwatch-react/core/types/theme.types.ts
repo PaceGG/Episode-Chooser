@@ -46,6 +46,7 @@ export interface AppTheme {
     roundBtnRadius: string;
   };
   mixins: {
+    editor: RuleSet<object>;
     bodyBase: RuleSet<object>;
     bodyBefore: RuleSet<object>;
     bodyAfter: RuleSet<object>;

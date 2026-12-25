@@ -1,5 +1,7 @@
+import { nanoid } from "@reduxjs/toolkit";
 import {
   DEFAULT_SESSION_MIN,
+  LEGACY_STORAGE_KEY,
   STORAGE_KEY,
   THEME_STORAGE_KEY,
 } from "@/constants/stopwatch.constants";
@@ -30,10 +32,35 @@ export const stopwatchStorage = {
   loadState(): StopwatchPersistedState {
     if (typeof window === "undefined") return createDefaultPersistedState();
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const current = window.localStorage.getItem(STORAGE_KEY);
+      const raw = current ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return createDefaultPersistedState();
-
-      const parsed = JSON.parse(raw) as Partial<StopwatchPersistedState>;
+      const saved = JSON.parse(raw);
+      if (current !== null && saved.schemaVersion !== 2)
+        return createDefaultPersistedState();
+      const parsed: Partial<StopwatchPersistedState> =
+        current === null ? saved : saved.data;
+      if (!parsed || typeof parsed !== "object")
+        return createDefaultPersistedState();
+      const laps: StopwatchPersistedState["laps"] = [];
+      let total = 0;
+      const ids = new Set<string>();
+      if (Array.isArray(parsed.laps))
+        for (const lap of parsed.laps) {
+          if (
+            !Number.isSafeInteger(lap?.time) ||
+            lap.time <= 0 ||
+            !Number.isSafeInteger(total + lap.time)
+          )
+            continue;
+          const id =
+            typeof lap.id === "string" && lap.id && !ids.has(lap.id)
+              ? lap.id
+              : nanoid();
+          ids.add(id);
+          total += lap.time;
+          laps.push({ id, time: lap.time, total });
+        }
       const base = createDefaultPersistedState();
 
       const state: StopwatchPersistedState = {
@@ -45,7 +72,7 @@ export const stopwatchStorage = {
           typeof parsed.startOffsetMs === "number" ? parsed.startOffsetMs : 0,
         running: Boolean(parsed.running),
         paused: Boolean(parsed.paused),
-        laps: Array.isArray(parsed.laps) ? parsed.laps : [],
+        laps,
         sessionMinutes:
           typeof parsed.sessionMinutes === "number" && parsed.sessionMinutes > 0
             ? parsed.sessionMinutes
@@ -61,21 +88,25 @@ export const stopwatchStorage = {
         }
       }
 
+      if (state.startedAt === null) state.running = false;
+      if (!state.running && laps.length) state.paused = true;
+      state.accumulated = Math.max(
+        state.accumulated,
+        0,
+        total -
+          (state.running && state.startedAt !== null
+            ? Date.now() - state.startedAt
+            : 0),
+      );
+      if (current === null && !saveState(state))
+        console.warn("Не удалось сохранить миграцию секундомера");
       return { ...base, ...state };
     } catch {
       return createDefaultPersistedState();
     }
   },
 
-  saveState(state: StopwatchPersistedState): void {
-    if (typeof window === "undefined") return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Игнорируем переполнение квоты или приватный режим
-    }
-  },
-
+  saveState,
   loadTheme(): ThemeId {
     if (typeof window === "undefined") return "default";
     try {
@@ -95,3 +126,31 @@ export const stopwatchStorage = {
     }
   },
 };
+
+function saveState({
+  startedAt,
+  accumulated,
+  startOffsetMs,
+  running,
+  paused,
+  laps,
+  sessionMinutes,
+}: StopwatchPersistedState) {
+  if (typeof window === "undefined") return false;
+  try {
+    const data = {
+      startedAt,
+      accumulated,
+      startOffsetMs,
+      running,
+      paused,
+      laps,
+      sessionMinutes,
+    };
+    const value = JSON.stringify({ schemaVersion: 2, data });
+    window.localStorage.setItem(STORAGE_KEY, value);
+    return window.localStorage.getItem(STORAGE_KEY) === value;
+  } catch {
+    return false;
+  }
+}

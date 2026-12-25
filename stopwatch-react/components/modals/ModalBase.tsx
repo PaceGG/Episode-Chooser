@@ -1,7 +1,7 @@
 // src/components/modals/ModalBase.tsx
 "use client";
 
-import React from "react";
+import React, { useRef, useEffect } from "react";
 import styled from "styled-components";
 
 const Backdrop = styled.div<{ $isOpen: boolean }>`
@@ -39,6 +39,9 @@ const ModalCard = styled.div`
   }
 
   ${({ theme }) => theme.mixins.modalContainer}
+  &:focus {
+    outline: none;
+  }
   max-height: 100%;
   overflow-y: auto;
 `;
@@ -51,6 +54,10 @@ export const ModalActions = styled.div`
 
 export const ModalButton = styled.button<{ $variant: "cancel" | "save" }>`
   flex: 1;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
   padding: 14px 0;
   font-size: 15px;
   font-weight: 600;
@@ -88,14 +95,64 @@ export function ModalBase({
   subtitle,
   children,
 }: ModalBaseProps) {
+  const backdrop = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = backdrop.current;
+    if (!isOpen || !node) return;
+    const last = document.activeElement;
+    const viewport = window.visualViewport;
+    function resize() {
+      if (!node || !viewport) return;
+      node.style.height = viewport.height + "px";
+      node.style.top = viewport.offsetTop + "px";
+    }
+    resize();
+    viewport?.addEventListener("resize", resize);
+    viewport?.addEventListener("scroll", resize);
+    node
+      .querySelector<HTMLElement>("[role=dialog]")
+      ?.focus({ preventScroll: true });
+    return () => {
+      viewport?.removeEventListener("resize", resize);
+      viewport?.removeEventListener("scroll", resize);
+      if (last instanceof HTMLElement && last.isConnected)
+        last.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
   return (
     <Backdrop
+      ref={backdrop}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+          'button:enabled,input:enabled,[tabindex="0"]',
+        );
+        const first = controls[0],
+          end = controls[controls.length - 1];
+        if (
+          event.shiftKey &&
+          (event.target === first ||
+            event.target === event.currentTarget.firstElementChild)
+        ) {
+          event.preventDefault();
+          end?.focus();
+        } else if (!event.shiftKey && event.target === end) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      inert={!isOpen}
       $isOpen={isOpen}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <ModalCard role="dialog" aria-modal="true" aria-label={title}>
+      <ModalCard
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <h3>{title}</h3>
         <p>{subtitle}</p>
         {children}
