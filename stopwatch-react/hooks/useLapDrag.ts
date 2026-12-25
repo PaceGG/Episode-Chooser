@@ -36,7 +36,13 @@ export function useLapDrag(
       document.elementFromPoint(px, py)?.closest<HTMLElement>("[data-lap]");
     function look() {
       const row = hit(x, y);
-      const next = row && row !== start?.row && box?.contains(row) ? row : null;
+      const next =
+        row &&
+        row !== start?.row &&
+        !row.hasAttribute("data-animating") &&
+        box?.contains(row)
+          ? row
+          : null;
       if (next === target) return;
       if (target) delete target.dataset.sum;
       target = next;

@@ -1,6 +1,7 @@
 // src/components/laps/LapsList.tsx
 "use client";
 
+import { useLapEffects } from "@/hooks/useLapEffects";
 import { useLapDrag } from "@/hooks/useLapDrag";
 import { SplitModal } from "../modals/SplitModal";
 import { nanoid } from "@reduxjs/toolkit";
@@ -164,6 +165,9 @@ const LapRow = styled.div<{ $highlight?: "best" | "worst" }>`
     outline-offset: -1px;
     box-shadow: inset 3px 0 var(--editor-accent);
   }
+  &[data-animating] button:not([data-undo]) {
+    pointer-events: none;
+  }
   &[data-dragging] {
     opacity: 0.3;
   }
@@ -304,6 +308,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
       if (row) row.scrollIntoView({ block: "nearest" });
     }
   }, [laps]);
+  const capture = useLapEffects(list, laps);
   function choose(id: string) {
     if (!paused) return;
     if (id === selected) return clear();
@@ -312,11 +317,13 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     select(id);
   }
   function apply(edit: LapEdit, message: string) {
+    capture(edit);
     dispatch(changeLaps(edit));
     dispatch(triggerToast(message));
     clear();
   }
   function undo(change: Change, now: number) {
+    capture(change.edit, true);
     dispatch(restoreLaps({ id: change.id, now }));
     clear();
   }
@@ -360,7 +367,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
               );
               if (!item)
                 return change?.edit.kind === "delete" ? (
-                  <LapRow key={id} data-deleted="">
+                  <LapRow key={id} data-row={id} data-deleted="">
                     <span>
                       Кат №{pad(change.number)} удалён (
                       {formatTime(change.before[0].time)})
@@ -373,6 +380,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
               return (
                 <LapRow
                   key={id}
+                  data-row={id}
                   data-lap={id}
                   data-selected={chosen}
                   data-actions={Number(!!change) + (chosen ? 2 : 0)}
