@@ -77,7 +77,7 @@ export const silentHillTheme: AppTheme = {
             transparent 46%,
             #060908aa
           ),
-          url("/silenthill/lake.svg") center/100% 100%;
+          url("./silenthill/lake.svg") center/100% 100%;
       }
       & button:enabled:hover {
         border-color: #f0dfba;
@@ -125,7 +125,7 @@ export const silentHillTheme: AppTheme = {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: url("/silenthill/noise.svg");
+      background: url("./silenthill/noise.svg");
       opacity: 0.35;
       mix-blend-mode: overlay;
       z-index: 999;

@@ -29,12 +29,13 @@ export function usePwaLifecycle() {
     }
     appleLink.setAttribute("href", icon180);
 
+    const appUrl = new URL("./", window.location.href).href;
     const manifest = {
       name: "Секундомер",
       short_name: "Секундомер",
       description: "Секундомер с катами и сессиями",
-      start_url: ".",
-      scope: ".",
+      start_url: appUrl,
+      scope: appUrl,
       display: "standalone",
       orientation: "portrait",
       background_color: "#000000",
@@ -75,7 +76,7 @@ export function usePwaLifecycle() {
     const hadController = Boolean(navigator.serviceWorker.controller);
 
     navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      .register("./sw.js", { scope: "./" })
       .then((registration) => {
         registration.update();
         const onVisible = () => {

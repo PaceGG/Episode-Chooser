@@ -1,5 +1,5 @@
-
-const CACHE_NAME = "stopwatch-v1-1-5-1";
+const CACHE_PREFIX = `stopwatch:${self.registration.scope}:`;
+const CACHE_NAME = `${CACHE_PREFIX}1.1.5.1`;
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -12,7 +12,7 @@ self.addEventListener("activate", (event) => {
 
       await Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       );
 
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
 
   if (request.method !== "GET") return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  if (!request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith(
     fetch(request)
@@ -40,9 +40,9 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => {
         return (
-          (await caches.match(request)) ||
+          (await caches.match(request, { cacheName: CACHE_NAME })) ||
           (request.mode === "navigate"
-            ? await caches.match("./")
+            ? await caches.match(self.registration.scope, { cacheName: CACHE_NAME })
             : Response.error())
         );
       })

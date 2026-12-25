@@ -102,13 +102,13 @@ export const miamiTheme: AppTheme = {
       );
       --font-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
       --font-display: "Barlow Condensed", "Barlow", "Segoe UI", sans-serif;
-      --px-grain: url("/miami/grain.svg");
-      --px-deco-pattern: url("/miami/deco-pattern.svg");
-      --px-palm-mark: url("/miami/palm-mark.svg");
-      --px-palm-tint: url("/miami/palm-tint.svg");
-      --px-palm-left: url("/miami/palm-left.svg");
-      --px-palm-right: url("/miami/palm-right.svg");
-      --px-skyline-svg: url("/miami/skyline.svg");
+      --px-grain: url("./miami/grain.svg");
+      --px-deco-pattern: url("./miami/deco-pattern.svg");
+      --px-palm-mark: url("./miami/palm-mark.svg");
+      --px-palm-tint: url("./miami/palm-tint.svg");
+      --px-palm-left: url("./miami/palm-left.svg");
+      --px-palm-right: url("./miami/palm-right.svg");
+      --px-skyline-svg: url("./miami/skyline.svg");
       font-family: var(--font-body);
       background-color: var(--bg);
       background-image:
