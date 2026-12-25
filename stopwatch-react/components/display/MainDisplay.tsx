@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { formatTime } from "@/core/utils/time.utils";
 import { useStopwatchTicker } from "@/providers/StopwatchTickerContext";
 import { useAppSelector } from "@/store";
+import { PausedLapTime } from "./PausedLapTime";
 import { TimeAdjustPanel } from "./TimeAdjustPanel";
 
 const DisplaySection = styled.main`
@@ -102,7 +103,11 @@ export function MainDisplay({ kbOpen }: { kbOpen: boolean }) {
       <LapLabel $visible={Boolean(labelText)}>{labelText}</LapLabel>
 
       <LapTime data-current="" $paused={isPaused} $kbOpen={kbOpen}>
-        {formatTime(currentLapMs, false)}
+        {isPaused ? (
+          <PausedLapTime ms={currentLapMs} />
+        ) : (
+          formatTime(currentLapMs)
+        )}
       </LapTime>
 
       <TotalTime $visible={hasLaps}>
