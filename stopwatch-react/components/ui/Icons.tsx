@@ -164,3 +164,15 @@ export const UndoIcon = () => (
     <path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2" />
   </svg>
 );
+export const SplitIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M2 12h5c6 0 4-7 10-7h5m-3-3 3 3-3 3M7 12c6 0 4 7 10 7h5m-3-3 3 3-3 3" />
+  </svg>
+);

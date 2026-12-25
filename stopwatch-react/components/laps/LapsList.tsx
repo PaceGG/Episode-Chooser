@@ -1,6 +1,9 @@
 // src/components/laps/LapsList.tsx
 "use client";
 
+import { SplitModal } from "../modals/SplitModal";
+import { nanoid } from "@reduxjs/toolkit";
+import { SplitIcon } from "../ui/Icons";
 import React, {
   useMemo,
   useState,
@@ -200,8 +203,9 @@ const EmptyState = styled.div`
 export function LapsList({ kbOpen }: { kbOpen: boolean }) {
   const { laps, order, history, paused } = useAppSelector((s) => s.stopwatch);
   const dispatch = useAppDispatch();
+  const [splitting, split] = useState(false);
   const modal = useAppSelector(
-    (s) => s.ui.isSessionModalOpen || s.ui.isThemeModalOpen,
+    (s) => s.ui.isSessionModalOpen || s.ui.isThemeModalOpen || splitting,
   );
   const [selection, select] = useState<string | null>(null);
   const [held, hold] = useState(false);
@@ -219,13 +223,15 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     active.flatMap((c) => c.parts.map((id) => [id, c] as const)),
   );
   const clear = useCallback(() => {
+    split(false);
     select(null);
     expand(false);
   }, []);
   const closeLayer = useCallback(() => {
-    if (modal) dispatch(closeAllModals());
+    if (splitting) split(false);
+    else if (modal) dispatch(closeAllModals());
     else clear();
-  }, [clear, modal, dispatch]);
+  }, [clear, modal, dispatch, splitting]);
   useEditorNavigation(Boolean(selected), modal, closeLayer);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -277,10 +283,11 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     dispatch(triggerToast(message));
     clear();
   }
-  function undo(change: Change) {
-    dispatch(restoreLaps({ id: change.id, now: Date.now() }));
+  function undo(change: Change, now: number) {
+    dispatch(restoreLaps({ id: change.id, now }));
     clear();
   }
+  const target = selected ? items.get(selected) : null;
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <>
@@ -313,7 +320,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
                   aria-label="Отменить изменение"
                   data-undo={change.id}
                   onPointerDown={() => hold(true)}
-                  onClick={() => undo(change)}
+                  onClick={() => undo(change, Date.now())}
                 >
                   <UndoIcon />
                 </button>
@@ -361,6 +368,14 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
                       <>
                         <button
                           type="button"
+                          aria-label="Разделить кат"
+                          disabled={lap.time < 2}
+                          onClick={() => split(true)}
+                        >
+                          <SplitIcon />
+                        </button>
+                        <button
+                          type="button"
                           aria-label="Удалить кат"
                           className="delete"
                           onClick={() =>
@@ -385,6 +400,19 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
           </>
         )}
       </LapsContainer>
+      {splitting && target && (
+        <SplitModal
+          ms={target.lap.time}
+          number={target.i + 1}
+          onClose={() => split(false)}
+          onSplit={(at) =>
+            apply(
+              { kind: "split", source: target.lap.id, second: nanoid(), at },
+              "Кат №" + pad(target.i + 1) + " разделён",
+            )
+          }
+        />
+      )}
       {active.map((c) => (
         <UndoClock
           key={c.id}

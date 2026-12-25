@@ -1,4 +1,3 @@
-import { css } from "styled-components";
 import type { AppTheme } from "@/core/types/theme.types";
 import { base } from "./base";
 import { controls } from "./controls";

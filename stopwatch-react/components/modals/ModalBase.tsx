@@ -51,6 +51,10 @@ export const ModalActions = styled.div`
 
 export const ModalButton = styled.button<{ $variant: "cancel" | "save" }>`
   flex: 1;
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
   padding: 14px 0;
   font-size: 15px;
   font-weight: 600;
