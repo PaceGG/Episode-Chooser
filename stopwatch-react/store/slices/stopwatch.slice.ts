@@ -1,4 +1,4 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, nanoid, PayloadAction } from "@reduxjs/toolkit";
 import { DEFAULT_SESSION_MIN } from "@/core/constants/stopwatch.constants";
 import {
   StopwatchPersistedState,
@@ -73,15 +73,20 @@ export const stopwatchSlice = createSlice({
       }
     },
 
-    recordLap(state, action: PayloadAction<{ nowTs: number }>) {
-      if (!state.running && !state.paused) return;
-      const total = computeElapsedMs(state, action.payload.nowTs);
-      const lastTotal =
-        state.laps.length > 0 ? state.laps[state.laps.length - 1].total : 0;
-      const lapTime = total - lastTotal;
-      if (lapTime <= 0) return;
+    recordLap: {
+      prepare({ nowTs }: { nowTs: number }) {
+        return { payload: { nowTs, id: nanoid() } };
+      },
+      reducer(state, action: PayloadAction<{ nowTs: number; id: string }>) {
+        if (!state.running && !state.paused) return;
+        const total = computeElapsedMs(state, action.payload.nowTs);
+        const lastTotal =
+          state.laps.length > 0 ? state.laps[state.laps.length - 1].total : 0;
+        const lapTime = total - lastTotal;
+        if (lapTime <= 0) return;
 
-      state.laps.push({ time: lapTime, total });
+        state.laps.push({ id: action.payload.id, time: lapTime, total });
+      },
     },
 
     resetStopwatch(state) {
