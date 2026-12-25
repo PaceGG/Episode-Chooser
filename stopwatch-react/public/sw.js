@@ -1,7 +1,7 @@
 
-const CACHE_NAME = "stopwatch-v1-1-3";
+const CACHE_NAME = "stopwatch-v1-1-5-1";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 

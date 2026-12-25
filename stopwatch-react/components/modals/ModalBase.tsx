@@ -39,6 +39,8 @@ const ModalCard = styled.div`
   }
 
   ${({ theme }) => theme.mixins.modalContainer}
+  max-height: 100%;
+  overflow-y: auto;
 `;
 
 export const ModalActions = styled.div`

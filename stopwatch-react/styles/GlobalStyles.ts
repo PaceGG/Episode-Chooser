@@ -1,8 +1,6 @@
 import { createGlobalStyle } from "styled-components";
 
 export const GlobalStyles = createGlobalStyle`
-  @import url("https://fonts.cdnfonts.com/css/minecraftia");
-
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;

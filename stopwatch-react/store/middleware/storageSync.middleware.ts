@@ -27,7 +27,7 @@ startListening({
   ),
   effect: (_, listenerApi) => {
     const { stopwatch } = listenerApi.getState();
-    const { adjustInput: _ignored, ...persisted } = stopwatch;
+    const persisted = { ...stopwatch, adjustInput: undefined };
     stopwatchStorage.saveState(persisted);
   },
 });

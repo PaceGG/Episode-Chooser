@@ -8,6 +8,8 @@ import { StopwatchPersistedState, ThemeId } from "@/types/stopwatch.types";
 const VALID_THEMES: ReadonlySet<ThemeId> = new Set([
   "default",
   "glass",
+  "miami",
+  "silenthill",
   "cyberpunk",
   "minecraft",
 ]);

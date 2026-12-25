@@ -29,6 +29,16 @@ function ThemeAndHydrationShell({ children }: { children: React.ReactNode }) {
     meta.setAttribute("content", theme.meta.themeColor);
   }, [theme.meta.themeColor]);
 
+  useEffect(() => {
+    const href = theme.meta.fontStylesheet;
+    if (!href) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [theme.meta.fontStylesheet]);
+
   return (
     <ThemeProvider theme={theme}>
       <GlobalStyles />

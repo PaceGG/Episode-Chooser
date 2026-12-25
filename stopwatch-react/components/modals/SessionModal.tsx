@@ -1,7 +1,7 @@
 // src/components/modals/SessionModal.tsx
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { setSessionMinutes } from "@/store/slices/stopwatch.slice";
@@ -31,12 +31,11 @@ export function SessionModal() {
     (state) => state.stopwatch.sessionMinutes,
   );
 
-  const [draft, setDraft] = useState(String(currentMinutes));
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(String(currentMinutes));
+    if (inputRef.current) inputRef.current.value = String(currentMinutes);
     const timer = setTimeout(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -47,7 +46,7 @@ export function SessionModal() {
   const handleClose = () => dispatch(closeSessionModal());
 
   const handleSave = () => {
-    const parsed = parseInt(draft, 10);
+    const parsed = parseInt(inputRef.current?.value ?? "", 10);
     if (Number.isNaN(parsed) || parsed <= 0) {
       dispatch(triggerToast("Введите число > 0"));
       return;
@@ -68,8 +67,9 @@ export function SessionModal() {
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ""))}
+        onChange={(e) => {
+          e.target.value = e.target.value.replace(/[^0-9]/g, "");
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") handleSave();
         }}

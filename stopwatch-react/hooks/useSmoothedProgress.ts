@@ -11,8 +11,6 @@ export function useSmoothedProgress(targetPercent: number) {
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number | null>(null);
 
-  targetPercentRef.current = targetPercent;
-
   const applyTransform = (percent: number) => {
     if (!fillRef.current) return;
     const clamped = Math.max(0, Math.min(1, percent / 100));
@@ -24,6 +22,7 @@ export function useSmoothedProgress(targetPercent: number) {
   }, []);
 
   useEffect(() => {
+    targetPercentRef.current = targetPercent;
     if (
       Math.abs(targetPercentRef.current - currentPercentRef.current) <
       SNAP_EPSILON

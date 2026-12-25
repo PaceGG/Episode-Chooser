@@ -18,6 +18,7 @@ const bevelIn = css`
 export const minecraftTheme: AppTheme = {
   meta: {
     id: "minecraft",
+    fontStylesheet: "https://fonts.cdnfonts.com/css/minecraftia",
     name: "Майнкрафт",
     desc: "Пиксельный GUI, глубинный сланец и шкала опыта",
     themeColor: "#52a535",

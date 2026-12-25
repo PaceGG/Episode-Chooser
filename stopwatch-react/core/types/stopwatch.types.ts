@@ -1,4 +1,5 @@
-export type ThemeId = "default" | "glass" | "cyberpunk" | "minecraft";
+export type ThemeId =
+  "default" | "glass" | "miami" | "silenthill" | "cyberpunk" | "minecraft";
 
 export interface LapRecord {
   time: number;

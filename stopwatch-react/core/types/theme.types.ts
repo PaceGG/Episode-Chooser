@@ -6,6 +6,7 @@ export interface ThemeMetadata {
   name: string;
   desc: string;
   themeColor: string;
+  fontStylesheet?: string;
   previewBg: string;
   previewAccent: string;
 }

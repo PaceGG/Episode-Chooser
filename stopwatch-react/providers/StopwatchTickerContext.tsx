@@ -39,11 +39,8 @@ export function StopwatchTickerProvider({
   children: React.ReactNode;
 }) {
   const stopwatch = useAppSelector((state) => state.stopwatch);
-  const [nowTs, setNowTs] = useState<number>(0);
+  const [nowTs, setNowTs] = useState(Date.now);
 
-  useEffect(() => {
-    setNowTs(Date.now());
-  }, []);
   const rafRef = useRef<number | null>(null);
 
   const syncNow = useCallback(() => {
@@ -51,14 +48,7 @@ export function StopwatchTickerProvider({
   }, []);
 
   useEffect(() => {
-    if (!stopwatch.running) {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      syncNow();
-      return;
-    }
+    if (!stopwatch.running) return;
 
     const tick = () => {
       setNowTs(Date.now());
@@ -81,7 +71,7 @@ export function StopwatchTickerProvider({
       }
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [stopwatch.running, stopwatch.startedAt, stopwatch.accumulated, syncNow]);
+  }, [stopwatch.running, stopwatch.startedAt, stopwatch.accumulated]);
 
   const metrics = useMemo<StopwatchTickMetrics>(() => {
     const totalMs = computeElapsedMs(stopwatch, nowTs);

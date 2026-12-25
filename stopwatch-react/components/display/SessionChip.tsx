@@ -104,7 +104,7 @@ export function SessionChip() {
     >
       <ProgressFill ref={progressFillRef} $overtime={isOvertime} />
       <ChipOverlay />
-      <ChipLabel>Время контента:</ChipLabel>
+      <ChipLabel className="label">Время контента:</ChipLabel>
       <ChipValue data-overtime={isOvertime}>{formattedDiff}</ChipValue>
     </ChipContainer>
   );
