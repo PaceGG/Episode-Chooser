@@ -17,3 +17,6 @@ episode choose remake/tests
 __pycache__
 
 node_modules
+# Next.js static route payloads
+!/stopwatch-next/**/*.txt
+!/stopwatch-next/**/*.json

@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   basePath:
     process.env.NEXT_PUBLIC_BASE_PATH ??
-    (process.env.NODE_ENV === "production" ? "/Episode-Chooser" : ""),
+    (process.env.NODE_ENV === "production" ? "/Episode-Chooser/stopwatch-next" : ""),
   compiler: {
     styledComponents: true,
   },
