@@ -1,6 +1,7 @@
 // src/components/laps/LapsList.tsx
 "use client";
 
+import { useLapDrag } from "@/hooks/useLapDrag";
 import { SplitModal } from "../modals/SplitModal";
 import { nanoid } from "@reduxjs/toolkit";
 import { SplitIcon } from "../ui/Icons";
@@ -163,6 +164,31 @@ const LapRow = styled.div<{ $highlight?: "best" | "worst" }>`
     outline-offset: -1px;
     box-shadow: inset 3px 0 var(--editor-accent);
   }
+  &[data-dragging] {
+    opacity: 0.3;
+  }
+  &[data-sum] {
+    background: var(--editor-selection);
+    outline: 2px solid var(--editor-accent);
+    outline-offset: -2px;
+  }
+  &[data-sum] > * {
+    visibility: hidden;
+  }
+  &[data-sum]::after {
+    content: attr(data-sum);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: auto;
+    height: auto;
+    color: var(--editor-accent);
+    background: none;
+    opacity: 1;
+    transform: none;
+    font: 600 clamp(11px, 3.6vw, 16px) system-ui;
+  }
   &[data-deleted] {
     display: flex;
     justify-content: space-between;
@@ -232,6 +258,13 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     else if (modal) dispatch(closeAllModals());
     else clear();
   }, [clear, modal, dispatch, splitting]);
+  const dragging = useLapDrag(
+    list,
+    modal ? null : selected,
+    laps,
+    (source, target, message) =>
+      apply({ kind: "merge", source, target }, message),
+  );
   useEditorNavigation(Boolean(selected), modal, closeLayer);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -418,7 +451,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
           key={c.id}
           id={c.id}
           selected={!!selected && c.parts.includes(selected)}
-          paused={held || modal}
+          paused={held || modal || dragging}
         />
       ))}
     </>

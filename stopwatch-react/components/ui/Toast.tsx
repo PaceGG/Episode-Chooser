@@ -21,7 +21,10 @@ const ToastBanner = styled.div<{ $visible: boolean }>`
     opacity 0.25s ease,
     transform 0.25s ease;
   z-index: 100;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 94vw;
+  white-space: normal;
+  text-align: center;
 
   ${({ theme }) => theme.mixins.toast}
 

@@ -41,6 +41,7 @@ export const GlobalStyles = createGlobalStyle`
  body:has([data-expanded=true]) .adjust-wrap{display:none!important}
  [data-editor]{-webkit-touch-callout:none;overscroll-behavior:contain}
  @media(prefers-reduced-motion:reduce){[data-editor], [data-editor] *,main{animation-duration:1ms!important;transition-duration:1ms!important}}
+  [data-drag-card]{position:fixed;top:0;left:0;z-index:1100;pointer-events:none;padding:9px 16px;font-weight:bold;color:var(--editor-accent);background:${({ theme }) => theme.colors.surface};border-radius:var(--editor-radius);outline:1px solid currentColor;box-shadow:0 8px 24px #0006;}
   body::before {
     ${({ theme }) => theme.mixins.bodyBefore}
   }
