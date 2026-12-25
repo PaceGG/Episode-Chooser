@@ -1,12 +1,19 @@
+import {
+  applyEdit,
+  forget,
+  reconcile,
+  undoEdit,
+  type Session,
+} from "@/core/utils/lap-history";
+import type { LapEdit } from "@/core/utils/lap-edit";
 import { createSlice, nanoid, PayloadAction } from "@reduxjs/toolkit";
 import { DEFAULT_SESSION_MIN } from "@/core/constants/stopwatch.constants";
-import {
-  StopwatchPersistedState,
-  StopwatchState,
-} from "@/core/types/stopwatch.types";
+import { StopwatchPersistedState } from "@/core/types/stopwatch.types";
 import { computeElapsedMs } from "@/core/utils/time.utils";
 
-const initialState: StopwatchState = {
+const initialState: Session = {
+  history: [],
+  order: [],
   startedAt: null,
   accumulated: 0,
   startOffsetMs: 0,
@@ -17,11 +24,7 @@ const initialState: StopwatchState = {
   adjustInput: "1",
 };
 
-function applyTargetElapsed(
-  state: StopwatchState,
-  targetMs: number,
-  nowTs: number,
-) {
+function applyTargetElapsed(state: Session, targetMs: number, nowTs: number) {
   const clamped = Math.max(0, Math.round(targetMs));
   if (state.running) {
     state.startedAt = nowTs - clamped;
@@ -36,6 +39,7 @@ function applyTargetElapsed(
   ) {
     state.laps.pop();
   }
+  reconcile(state, nowTs);
 }
 
 export const stopwatchSlice = createSlice({
@@ -46,6 +50,8 @@ export const stopwatchSlice = createSlice({
       return {
         ...state,
         ...action.payload,
+        history: [],
+        order: action.payload.laps.map((l) => l.id),
       };
     },
 
@@ -64,6 +70,8 @@ export const stopwatchSlice = createSlice({
         state.paused = false;
       } else {
         state.laps = [];
+        state.history = [];
+        state.order = [];
         state.startOffsetMs = 0;
         const base = state.accumulated;
         state.startedAt = nowTs - base;
@@ -85,10 +93,26 @@ export const stopwatchSlice = createSlice({
         const lapTime = total - lastTotal;
         if (lapTime <= 0) return;
 
+        forget(state, (c) => c.edit.kind === "delete");
+        state.order.push(action.payload.id);
         state.laps.push({ id: action.payload.id, time: lapTime, total });
       },
     },
 
+    changeLaps: {
+      prepare(edit: LapEdit) {
+        return { payload: { edit, id: nanoid() } };
+      },
+      reducer(state, action: PayloadAction<{ id: string; edit: LapEdit }>) {
+        applyEdit(state, action.payload);
+      },
+    },
+    restoreLaps(state, action: PayloadAction<{ id: string; now: number }>) {
+      undoEdit(state, action.payload.id, action.payload.now);
+    },
+    expireChange(state, action: PayloadAction<string>) {
+      forget(state, (c) => c.id === action.payload);
+    },
     resetStopwatch(state) {
       if (state.running) return;
       const keepSession = state.sessionMinutes;
@@ -137,6 +161,9 @@ export const stopwatchSlice = createSlice({
 });
 
 export const {
+  changeLaps,
+  restoreLaps,
+  expireChange,
   hydrateStopwatch,
   toggleStartPause,
   recordLap,

@@ -1,6 +1,8 @@
 import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import { stopwatchStorage } from "@/core/storage/stopwatch.storage";
 import {
+  changeLaps,
+  restoreLaps,
   nudgeElapsed,
   recordLap,
   resetStopwatch,
@@ -21,14 +23,15 @@ startListening({
     toggleStartPause,
     recordLap,
     resetStopwatch,
+    changeLaps,
+    restoreLaps,
     nudgeElapsed,
     roundElapsed,
     setSessionMinutes,
   ),
   effect: (_, listenerApi) => {
     const { stopwatch } = listenerApi.getState();
-    const persisted = { ...stopwatch, adjustInput: undefined };
-    stopwatchStorage.saveState(persisted);
+    stopwatchStorage.saveState(stopwatch);
   },
 });
 
