@@ -34,6 +34,7 @@ export const GlobalStyles = createGlobalStyle`
  --editor-selection:color-mix(in srgb,var(--editor-fill) 18%, transparent);
  --editor-control:color-mix(in srgb,var(--editor-accent) 14%,transparent);
  --editor-shadow:none;
+ ${({ theme }) => theme.mixins.editor}
  }
  main{transition:flex .22s ease,padding .22s ease}
  body:has([data-expanded=true]) main{flex:0 0 auto;padding:4px 12px;max-height:30dvh}

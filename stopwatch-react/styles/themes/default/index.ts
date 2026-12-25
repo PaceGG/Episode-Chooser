@@ -1,3 +1,4 @@
+import { editor } from "./editor";
 import { BASE_FONT } from "./shared";
 import type { AppTheme } from "@/core/types/theme.types";
 import { base } from "./base";
@@ -45,5 +46,5 @@ export const defaultTheme: AppTheme = {
     iconBtnRadius: "50%",
     roundBtnRadius: "50%",
   },
-  mixins: { ...base, ...controls, ...laps, ...modals },
+  mixins: { editor, ...base, ...controls, ...laps, ...modals },
 };

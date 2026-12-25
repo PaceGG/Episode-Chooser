@@ -1,3 +1,4 @@
+import { editor } from "./editor";
 import type { AppTheme } from "@/core/types/theme.types";
 import { base } from "./base";
 import { controls } from "./controls";
@@ -45,5 +46,5 @@ export const silentHillTheme: AppTheme = {
     iconBtnRadius: "3px",
     roundBtnRadius: "3px",
   },
-  mixins: { ...base, ...controls, ...laps, ...modals },
+  mixins: { editor, ...base, ...controls, ...laps, ...modals },
 };

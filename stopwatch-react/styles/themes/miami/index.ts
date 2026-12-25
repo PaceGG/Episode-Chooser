@@ -1,3 +1,4 @@
+import { editor } from "./editor";
 import type { AppTheme } from "@/core/types/theme.types";
 import { base } from "./base";
 import { controls } from "./controls";
@@ -48,5 +49,5 @@ export const miamiTheme: AppTheme = {
     iconBtnRadius: "50%",
     roundBtnRadius: "50%",
   },
-  mixins: { ...base, ...controls, ...laps, ...modals },
+  mixins: { editor, ...base, ...controls, ...laps, ...modals },
 };
