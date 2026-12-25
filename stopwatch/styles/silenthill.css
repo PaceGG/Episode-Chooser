@@ -1,4 +1,4 @@
-﻿/* Silent Hill 2 | Toluca Lake */
+/* Silent Hill 2 | Toluca Lake */
 :root {
   --bg: #141714;
   --surface: #1b201d;
@@ -37,15 +37,16 @@ body:after {
 }
 body:before {
   background: radial-gradient(
-    ellipse 56% 20% at 34% 57%,
+    ellipse 56vw 20% at 69vw 57%,
     #dbded180,
     transparent
   );
+  left: -35vw;
   animation: fog 23s ease-in-out infinite alternate;
 }
 @keyframes fog {
   to {
-    transform: translateX(30%);
+    transform: translateX(30vw);
   }
 }
 body:after {
