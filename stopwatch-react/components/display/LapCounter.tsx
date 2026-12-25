@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 import { formatTime } from "@/core/utils/time.utils";
 import { useAppSelector } from "@/store";
@@ -8,7 +8,11 @@ const Counter = styled.span`
   display: inline-block;
   .reels {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    height: 1em;
     display: flex;
     justify-content: center;
     overflow: hidden;
@@ -35,7 +39,10 @@ const Counter = styled.span`
 function makeReels(container: HTMLElement, from: number, to: number) {
   const animations: Animation[] = [];
   let unit = 1;
-  const text = formatTime(to);
+  const reverse = from > to;
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
+  const text = formatTime(high);
   for (let i = text.length - 1; i >= 0; i--) {
     const wheel = document.createElement("span");
     container.prepend(wheel);
@@ -44,8 +51,8 @@ function makeReels(container: HTMLElement, from: number, to: number) {
       continue;
     }
     const radix = unit === 10 || unit === 600 ? 6 : 10;
-    const start = Math.floor(from / 1000 / unit);
-    const steps = Math.floor(to / 1000 / unit) - start;
+    const start = Math.floor(low / 1000 / unit);
+    const steps = Math.floor(high / 1000 / unit) - start;
     const turns = steps < radix ? steps : radix + (steps % radix);
     wheel.dataset.strip = Array.from(
       { length: turns + 1 },
@@ -54,42 +61,58 @@ function makeReels(container: HTMLElement, from: number, to: number) {
     unit *= radix;
     if (!turns) continue;
     const stagger = (text.length - 1 - i) * 26;
+    const frames = [
+      { transform: "translateY(0)" },
+      { transform: "translateY(" + -turns * 100 + "%)" },
+    ];
     animations.push(
-      wheel.animate(
-        [
-          { transform: "translateY(0)" },
-          { transform: "translateY(" + -turns * 100 + "%)" },
-        ],
-        {
-          delay: 245,
-          duration: 630 - stagger,
-          easing: "cubic-bezier(.32,.02,.18,1)",
-          fill: "both",
-        },
-      ),
+      wheel.animate(reverse ? frames.reverse() : frames, {
+        delay: reverse ? 0 : 245,
+        duration: 630 - stagger,
+        easing: "cubic-bezier(.32,.02,.18,1)",
+        fill: "both",
+      }),
     );
   }
   return animations;
 }
 
-export function PausedLapTime({ ms }: { ms: number }) {
-  const change = useAppSelector((s) => s.stopwatch.history.at(-1));
-  const previous = useRef({ ms, id: change?.id });
+export function LapCounter({ ms }: { ms: number }) {
+  const { laps, history, running, accumulated } = useAppSelector(
+    (s) => s.stopwatch,
+  );
+  const previous = useRef({ laps, history });
   const layer = useRef<HTMLSpanElement>(null);
+  // Read the live clock only when a transfer occurs. Ordinary ticks must
+  // update the underlying reading without restarting the reels.
+  const reading = useEffectEvent(() => ms);
   useLayoutEffect(() => {
     const old = previous.current;
-    previous.current = { ms, id: change?.id };
+    previous.current = { laps, history };
     const node = layer.current;
     if (
       !node ||
-      change?.edit.kind !== "delete" ||
-      change.id === old.id ||
-      ms - old.ms !== change.before[0].time ||
-      formatTime(ms) === formatTime(old.ms) ||
+      old.laps === laps ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    const animations = makeReels(node, old.ms, ms);
+
+    // Undo can restore any deleted row, not just the last entry in history.
+    const restoring = laps.length > old.laps.length;
+    const changes = restoring ? old.history : history;
+    const missing = restoring ? old.laps : laps;
+    const present = restoring ? laps : old.laps;
+    const transfer = changes.find(
+      ({ edit }) =>
+        edit.kind === "delete" &&
+        !missing.some((l) => l.id === edit.source) &&
+        present.some((l) => l.id === edit.source),
+    );
+    if (!transfer) return;
+    const to = reading();
+    const from = to + (restoring ? 1 : -1) * transfer.before[0].time;
+    if (from < 0 || formatTime(from) === formatTime(to)) return;
+    const animations = makeReels(node, from, to);
     const clear = () => {
       for (const animation of animations) animation.cancel();
       node.replaceChildren();
@@ -101,7 +124,7 @@ export function PausedLapTime({ ms }: { ms: number }) {
       animations[0].onfinish = null;
       clear();
     };
-  }, [change, ms]);
+  }, [history, laps, running, accumulated]);
 
   return (
     <Counter>
