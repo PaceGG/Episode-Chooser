@@ -1,13 +1,28 @@
 // src/components/laps/LapsList.tsx
 "use client";
 
-import React, { useMemo } from "react";
+import React, {
+  useMemo,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useRef,
+} from "react";
 import styled from "styled-components";
 import {
   findBestAndWorstLapIndices,
   formatTime,
 } from "@/core/utils/time.utils";
-import { useAppSelector } from "@/store";
+import { changeLaps, restoreLaps } from "@/store/slices/stopwatch.slice";
+import { closeAllModals } from "@/store/slices/ui.slice";
+import { triggerToast } from "@/store/thunks/stopwatch.thunks";
+import { availableChanges, type Change } from "@/core/utils/lap-history";
+import type { LapEdit } from "@/core/utils/lap-edit";
+import { useEditorNavigation } from "@/hooks/useEditorNavigation";
+import { TrashIcon, UndoIcon } from "../ui/Icons";
+import { UndoClock } from "./UndoClock";
+import { useAppDispatch, useAppSelector } from "@/store";
 
 const LapsContainer = styled.section<{ $kbOpen: boolean }>`
   position: relative;
@@ -15,6 +30,12 @@ const LapsContainer = styled.section<{ $kbOpen: boolean }>`
   max-height: ${({ $kbOpen }) => ($kbOpen ? "0px" : "calc(42px * 4)")};
   overflow-y: ${({ $kbOpen }) => ($kbOpen ? "hidden" : "auto")};
   padding: 0 20px;
+  container-type: inline-size;
+  &[data-expanded="true"] {
+    flex: 1;
+    min-height: 0;
+    max-height: 100dvh;
+  }
   scrollbar-width: thin;
   flex-shrink: 0;
   transition: max-height 0.2s ease;
@@ -63,6 +84,108 @@ const LapRow = styled.div<{ $highlight?: "best" | "worst" }>`
   ${({ theme, $highlight }) => $highlight === "best" && theme.mixins.lapRowBest}
   ${({ theme, $highlight }) =>
     $highlight === "worst" && theme.mixins.lapRowWorst}
+  position:relative;
+  grid-template-columns: minmax(26px, 10%) max-content 1fr auto;
+  gap: 5px;
+  &[data-lap] {
+    isolation: isolate;
+  }
+  .hit {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    border: 0;
+    background: none;
+    padding: 0;
+  }
+  .hit:disabled {
+    cursor: default;
+  }
+  .idx,
+  .lapval,
+  .totval {
+    pointer-events: none;
+  }
+  .actions {
+    grid-column: 4;
+    display: flex;
+    position: relative;
+    z-index: 2;
+  }
+  button:not(.hit) {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+    cursor: pointer;
+    color: var(--editor-accent);
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    isolation: isolate;
+    animation: lap-show 160ms ease-out;
+  }
+  button.delete {
+    color: var(--editor-danger);
+  }
+  button:not(.hit)::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    background: var(--editor-control);
+    border-radius: var(--editor-radius);
+    z-index: -2;
+    box-shadow: var(--editor-shadow);
+  }
+  button[data-undo]::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    background: var(--editor-fill);
+    border-radius: var(--editor-radius);
+    opacity: 0.42;
+    transform: scaleX(var(--remaining, 1));
+    transform-origin: left;
+    z-index: -1;
+  }
+  svg {
+    width: 19px;
+    height: 19px;
+    pointer-events: none;
+  }
+  &[data-selected="true"] {
+    background: var(--editor-selection);
+    outline: 1px solid var(--editor-accent);
+    outline-offset: -1px;
+    box-shadow: inset 3px 0 var(--editor-accent);
+  }
+  &[data-deleted] {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  &[data-deleted] span {
+    opacity: 0.68;
+  }
+  @container (max-width:360px) {
+    &[data-actions="3"] .totval {
+      display: none;
+    }
+  }
+  @container (max-width:320px) {
+    &[data-actions="2"] .totval {
+      display: none;
+    }
+  }
+  @container (max-width:270px) {
+    &[data-actions]:not([data-actions="0"]) .totval {
+      display: none;
+    }
+    button:not(.hit) {
+      width: 34px;
+    }
+  }
 `;
 
 const EmptyState = styled.div`
@@ -75,52 +198,201 @@ const EmptyState = styled.div`
 `;
 
 export function LapsList({ kbOpen }: { kbOpen: boolean }) {
-  const laps = useAppSelector((state) => state.stopwatch.laps);
-
+  const { laps, order, history, paused } = useAppSelector((s) => s.stopwatch);
+  const dispatch = useAppDispatch();
+  const modal = useAppSelector(
+    (s) => s.ui.isSessionModalOpen || s.ui.isThemeModalOpen,
+  );
+  const [selection, select] = useState<string | null>(null);
+  const [held, hold] = useState(false);
+  const [expanded, expand] = useState(false);
+  const list = useRef<HTMLElement>(null);
+  const selected =
+    paused && laps.some((l) => l.id === selection) ? selection : null;
   const { bestIndex, worstIndex } = useMemo(
     () => findBestAndWorstLapIndices(laps),
     [laps],
   );
-
-  const reversedLaps = useMemo(
-    () => laps.map((lap, originalIndex) => ({ lap, originalIndex })).reverse(),
-    [laps],
+  const active = useMemo(() => availableChanges(history), [history]);
+  const items = new Map(laps.map((lap, i) => [lap.id, { lap, i }]));
+  const clocks = new Map(
+    active.flatMap((c) => c.parts.map((id) => [id, c] as const)),
   );
-
+  const clear = useCallback(() => {
+    select(null);
+    expand(false);
+  }, []);
+  const closeLayer = useCallback(() => {
+    if (modal) dispatch(closeAllModals());
+    else clear();
+  }, [clear, modal, dispatch]);
+  useEditorNavigation(Boolean(selected), modal, closeLayer);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (
+        !list.current?.contains(target) &&
+        !target.closest("[role=dialog]") &&
+        !modal
+      )
+        clear();
+    };
+    const release = () => hold(false);
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", release);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", release);
+    };
+  }, [clear, modal]);
+  const previous = useRef(laps);
+  useLayoutEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    const old = previous.current;
+    previous.current = laps;
+    if (laps.length > old.length) {
+      const fresh = laps.find((l) => !old.some((o) => o.id === l.id));
+      const row =
+        fresh &&
+        node.querySelector<HTMLElement>(
+          '[data-lap="' + CSS.escape(fresh.id) + '"]',
+        );
+      if (row) row.scrollIntoView({ block: "nearest" });
+    }
+  }, [laps]);
+  function choose(id: string) {
+    if (!paused) return;
+    if (id === selected) return clear();
+    const node = list.current!;
+    if (!selected) expand(node.scrollHeight > node.clientHeight + 1);
+    select(id);
+  }
+  function apply(edit: LapEdit, message: string) {
+    dispatch(changeLaps(edit));
+    dispatch(triggerToast(message));
+    clear();
+  }
+  function undo(change: Change) {
+    dispatch(restoreLaps({ id: change.id, now: Date.now() }));
+    clear();
+  }
+  const pad = (n: number) => String(n).padStart(2, "0");
   return (
-    <LapsContainer $kbOpen={kbOpen} aria-label="Список катов">
-      {laps.length === 0 ? (
-        <EmptyState>НЕТ КАТОВ</EmptyState>
-      ) : (
-        <>
-          <LapRow as="div">
-            <div className="hdr">№</div>
-            <div className="hdr">КАТ</div>
-            <div className="hdr" style={{ textAlign: "right" }}>
-              ОБЩЕЕ
-            </div>
-          </LapRow>
-
-          {reversedLaps.map(({ lap, originalIndex }) => {
-            const highlight =
-              originalIndex === bestIndex
-                ? "best"
-                : originalIndex === worstIndex
-                  ? "worst"
-                  : undefined;
-
-            return (
-              <LapRow key={originalIndex} $highlight={highlight}>
-                <div className="idx">
-                  {String(originalIndex + 1).padStart(2, "0")}
-                </div>
-                <div className="lapval">{formatTime(lap.time, false)}</div>
-                <div className="totval">{formatTime(lap.total, true)}</div>
-              </LapRow>
-            );
-          })}
-        </>
-      )}
-    </LapsContainer>
+    <>
+      <LapsContainer
+        ref={list}
+        data-editor=""
+        data-expanded={expanded && !!selected}
+        $kbOpen={kbOpen}
+        aria-label="Список катов"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {!order.length ? (
+          <EmptyState>НЕТ КАТОВ</EmptyState>
+        ) : (
+          <>
+            <LapRow onClick={clear}>
+              <div className="hdr">№</div>
+              <div className="hdr">КАТ</div>
+              <div className="hdr" style={{ textAlign: "right" }}>
+                ОБЩЕЕ
+              </div>
+            </LapRow>
+            {order.map((id) => {
+              const item = items.get(id),
+                change = clocks.get(id);
+              const chosen = selected === id;
+              const undoButton = change && (
+                <button
+                  type="button"
+                  aria-label="Отменить изменение"
+                  data-undo={change.id}
+                  onPointerDown={() => hold(true)}
+                  onClick={() => undo(change)}
+                >
+                  <UndoIcon />
+                </button>
+              );
+              if (!item)
+                return change?.edit.kind === "delete" ? (
+                  <LapRow key={id} data-deleted="">
+                    <span>
+                      Кат №{pad(change.number)} удалён (
+                      {formatTime(change.before[0].time)})
+                    </span>
+                    {undoButton}
+                  </LapRow>
+                ) : null;
+              const { lap, i } = item;
+              const number = pad(i + 1);
+              return (
+                <LapRow
+                  key={id}
+                  data-lap={id}
+                  data-selected={chosen}
+                  data-actions={Number(!!change) + (chosen ? 2 : 0)}
+                  $highlight={
+                    i === bestIndex
+                      ? "best"
+                      : i === worstIndex
+                        ? "worst"
+                        : undefined
+                  }
+                >
+                  <button
+                    className="hit"
+                    type="button"
+                    aria-label={"Кат №" + number + " " + formatTime(lap.time)}
+                    aria-pressed={chosen}
+                    disabled={!paused}
+                    onClick={() => choose(id)}
+                  />
+                  <div className="idx">{number}</div>
+                  <div className="lapval">{formatTime(lap.time)}</div>
+                  <div className="totval">{formatTime(lap.total, true)}</div>
+                  <div className="actions">
+                    {undoButton}
+                    {chosen && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Удалить кат"
+                          className="delete"
+                          onClick={() =>
+                            apply(
+                              { kind: "delete", source: id },
+                              "Кат №" +
+                                number +
+                                " удалён (" +
+                                formatTime(lap.time) +
+                                ")",
+                            )
+                          }
+                        >
+                          <TrashIcon />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </LapRow>
+              );
+            })}
+          </>
+        )}
+      </LapsContainer>
+      {active.map((c) => (
+        <UndoClock
+          key={c.id}
+          id={c.id}
+          selected={!!selected && c.parts.includes(selected)}
+          paused={held || modal}
+        />
+      ))}
+    </>
   );
 }

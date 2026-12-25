@@ -90,6 +90,7 @@ export function ModalBase({
 }: ModalBaseProps) {
   return (
     <Backdrop
+      inert={!isOpen}
       $isOpen={isOpen}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

@@ -10,13 +10,18 @@ export function useKeyboardShortcuts() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         dispatch(closeAllModals());
         return;
       }
 
       const target = e.target as HTMLElement | null;
-      if (target && target.tagName === "INPUT") return;
+      if (
+        target?.closest("input, [role=dialog], [role=slider]") ||
+        (e.code === "Space" && target?.closest("button,[role=button]"))
+      )
+        return;
 
       if (e.code === "Space") {
         e.preventDefault();

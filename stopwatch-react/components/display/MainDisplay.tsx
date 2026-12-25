@@ -101,7 +101,7 @@ export function MainDisplay({ kbOpen }: { kbOpen: boolean }) {
     <DisplaySection>
       <LapLabel $visible={Boolean(labelText)}>{labelText}</LapLabel>
 
-      <LapTime $paused={isPaused} $kbOpen={kbOpen}>
+      <LapTime data-current="" $paused={isPaused} $kbOpen={kbOpen}>
         {formatTime(currentLapMs, false)}
       </LapTime>
 
@@ -109,7 +109,9 @@ export function MainDisplay({ kbOpen }: { kbOpen: boolean }) {
         {hasLaps ? `Общее: ${formatTime(totalMs, true)}` : ""}
       </TotalTime>
 
-      <TimeAdjustPanel kbOpen={kbOpen} />
+      <div className="adjust-wrap" style={{ display: "contents" }}>
+        <TimeAdjustPanel kbOpen={kbOpen} />
+      </div>
     </DisplaySection>
   );
 }
