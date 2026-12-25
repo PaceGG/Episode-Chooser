@@ -57,7 +57,9 @@ const LapsContainer = styled.section<{ $kbOpen: boolean }>`
 
 const LapRow = styled.div<{ $highlight?: "best" | "worst" }>`
   display: grid;
-  grid-template-columns: 46px 1fr 1fr;
+  transition:
+    background-color 0.16s,
+    box-shadow 0.16s;
   align-items: center;
   height: 42px;
   padding: 0 6px;
@@ -281,11 +283,24 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
         clear();
     };
     const release = () => hold(false);
+    const keyboardControl = (event: KeyboardEvent) => {
+      if (
+        !modal &&
+        !event.defaultPrevented &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !(event.target as HTMLElement)?.closest("input,button,[role=slider]") &&
+        ["Space", "KeyL", "KeyR"].includes(event.code)
+      )
+        clear();
+    };
+    document.addEventListener("keydown", keyboardControl, true);
     document.addEventListener("pointerdown", outside);
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
     window.addEventListener("blur", release);
     return () => {
+      document.removeEventListener("keydown", keyboardControl, true);
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
@@ -293,20 +308,35 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     };
   }, [clear, modal]);
   const previous = useRef(laps);
+  const reveal = useRef<string | null>(null);
   useLayoutEffect(() => {
     const node = list.current;
-    if (!node) return;
     const old = previous.current;
     previous.current = laps;
-    if (laps.length > old.length) {
-      const fresh = laps.find((l) => !old.some((o) => o.id === l.id));
-      const row =
-        fresh &&
-        node.querySelector<HTMLElement>(
-          '[data-lap="' + CSS.escape(fresh.id) + '"]',
-        );
-      if (row) row.scrollIntoView({ block: "nearest" });
-    }
+    const id =
+      reveal.current ?? (laps.length > old.length ? laps.at(-1)?.id : null);
+    reveal.current = null;
+    if (!node || !id) return;
+    const row = node.querySelector<HTMLElement>(
+      '[data-row="' + CSS.escape(id) + '"]',
+    );
+    if (!row) return;
+    // Layout keeps changing while the expanded editor collapses. Ignore animated transforms.
+    const ensureVisible = () => {
+      const top = row.offsetTop;
+      const bottom = top + row.offsetHeight;
+      if (bottom > node.scrollTop + node.clientHeight)
+        node.scrollTop = bottom - node.clientHeight;
+      if (top < node.scrollTop) node.scrollTop = top;
+    };
+    ensureVisible();
+    const observer = new ResizeObserver(ensureVisible);
+    observer.observe(node);
+    const timeout = setTimeout(() => observer.disconnect(), 400);
+    return () => {
+      clearTimeout(timeout);
+      observer.disconnect();
+    };
   }, [laps]);
   const capture = useLapEffects(list, laps);
   function choose(id: string) {
@@ -317,12 +347,19 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
     select(id);
   }
   function apply(edit: LapEdit, message: string) {
+    reveal.current =
+      edit.kind === "split"
+        ? edit.second
+        : edit.kind === "merge"
+          ? edit.target
+          : edit.source;
     capture(edit);
     dispatch(changeLaps(edit));
     dispatch(triggerToast(message));
     clear();
   }
   function undo(change: Change, now: number) {
+    reveal.current = change.edit.source;
     capture(change.edit, true);
     dispatch(restoreLaps({ id: change.id, now }));
     clear();

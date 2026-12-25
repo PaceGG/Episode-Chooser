@@ -188,8 +188,24 @@ export function useLapEffects(
       const affected = involved.includes(id);
       const prior = before.get(id);
       const from = prior ?? before.get(edit.source);
-      const dy = from ? from.rect.top - row.getBoundingClientRect().top : 0;
+      const dy =
+        from && !(reverse && edit.kind === "merge" && id === edit.source)
+          ? from.rect.top - row.getBoundingClientRect().top
+          : 0;
       if (!affected && !dy) continue;
+      if (!reduced && affected && edit.kind === "split" && id === edit.source) {
+        const stretch = row.animate(
+          [
+            { transform: "scaleY(1)", transformOrigin: "top" },
+            { transform: "scaleY(1.32)", transformOrigin: "top", offset: 0.42 },
+            { transform: "scaleY(1)", transformOrigin: "top" },
+          ],
+          { duration, composite: "add", easing },
+        );
+        signal.addEventListener("abort", () => stretch.cancel(), {
+          once: true,
+        });
+      }
       const deleting = edit.kind === "delete" && affected;
       if (affected) {
         row.dataset.animating = "";
@@ -203,6 +219,16 @@ export function useLapEffects(
           },
           { once: true },
         );
+      }
+      if (affected && !deleting) {
+        const flash = row.animate(
+          [
+            { boxShadow: "inset 0 0 0 2px var(--editor-accent)" },
+            { boxShadow: "inset 0 0 0 0 transparent" },
+          ],
+          { duration: reduced ? 90 : 580, easing },
+        );
+        signal.addEventListener("abort", () => flash.cancel(), { once: true });
       }
       const anim = row.animate(
         [
@@ -224,6 +250,25 @@ export function useLapEffects(
         { duration: deleting && !reduced ? 550 : duration, easing },
       );
       signal.addEventListener("abort", () => anim.cancel(), { once: true });
+    }
+    if (!reduced && edit.kind === "merge" && reverse) {
+      const target = before.get(edit.target),
+        source = after.get(edit.source);
+      if (source && target) {
+        const r = source.getBoundingClientRect();
+        const fly = source.animate(
+          [
+            {
+              translate: "0 " + (target.rect.top - r.top) + "px",
+              scale: 0.2,
+              opacity: 0,
+            },
+            { translate: "0 0", scale: 1, opacity: 1 },
+          ],
+          { duration, easing },
+        );
+        signal.addEventListener("abort", () => fly.cancel(), { once: true });
+      }
     }
     if (!reduced && edit.kind === "delete") {
       const restored = after.get(edit.source);

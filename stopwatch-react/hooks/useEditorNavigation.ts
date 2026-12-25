@@ -19,7 +19,12 @@ export function useEditorNavigation(
       close();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !depth) return;
+      if (
+        e.key !== "Escape" ||
+        !depth ||
+        document.querySelector("[data-drag-card]")
+      )
+        return;
       e.preventDefault();
       close();
     };

@@ -10,7 +10,11 @@ export function useKeyboardShortcuts() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (
+        e.defaultPrevented ||
+        document.querySelector('div:not([inert]) > [role="dialog"]')
+      )
+        return;
       if (e.key === "Escape") {
         dispatch(closeAllModals());
         return;

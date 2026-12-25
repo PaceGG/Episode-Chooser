@@ -169,6 +169,8 @@ export function useLapDrag(
       start = null;
     }
     const cancel = () => stop(false);
+    // Listen before the generic Escape handler, even if the selected row changes.
+    document.addEventListener("visibilitychange", cancel, { signal });
     box.addEventListener("pointerdown", down, { signal });
     box.addEventListener(
       "click",
@@ -223,7 +225,7 @@ export function useLapDrag(
     );
     for (const name of ["pointercancel", "blur", "resize"])
       window.addEventListener(name, cancel, { signal });
-    document.addEventListener("visibilitychange", cancel, { signal });
+
     return () => {
       abort.abort();
       cancel();
