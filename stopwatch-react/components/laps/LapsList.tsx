@@ -1,6 +1,7 @@
 // src/components/laps/LapsList.tsx
 "use client";
 
+import { useKeyboardOpen } from "@/providers/VirtualKeyboardContext";
 import { useLapEffects } from "@/hooks/useLapEffects";
 import { useLapDrag } from "@/hooks/useLapDrag";
 import { SplitModal } from "../modals/SplitModal";
@@ -232,7 +233,8 @@ const EmptyState = styled.div`
   ${({ theme }) => theme.mixins.emptyLaps}
 `;
 
-export function LapsList({ kbOpen }: { kbOpen: boolean }) {
+export function LapsList() {
+  const kbOpen = useKeyboardOpen();
   const { laps, order, history, paused, running } = useAppSelector(
     (s) => s.stopwatch,
   );

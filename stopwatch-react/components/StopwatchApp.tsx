@@ -4,9 +4,9 @@
 import React from "react";
 import { useAppBadge } from "@/hooks/useAppBadge";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
-import { useVirtualKeyboard } from "@/hooks/useVirtualKeyboard";
+import { VirtualKeyboardProvider } from "@/providers/VirtualKeyboardContext";
 import { ControlsBar } from "./controls/ControlsBar";
-import { MainDisplay } from "./display/MainDisplay";
+import { MainDisplay } from "./display/main-display/MainDisplay";
 import { LapsList } from "./laps/LapsList";
 import { TopBar } from "./layout/top-bar/TopBar";
 import { SessionModal } from "./modals/SessionModal";
@@ -17,13 +17,13 @@ export function StopwatchApp() {
   useKeyboardShortcuts();
   useAppBadge();
 
-  const kbOpen = useVirtualKeyboard();
-
   return (
     <>
       <TopBar />
-      <MainDisplay kbOpen={kbOpen} />
-      <LapsList kbOpen={kbOpen} />
+      <VirtualKeyboardProvider>
+        <MainDisplay />
+        <LapsList />
+      </VirtualKeyboardProvider>
       <ControlsBar />
       <Toast />
       <SessionModal />

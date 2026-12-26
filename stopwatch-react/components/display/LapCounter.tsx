@@ -1,6 +1,7 @@
 import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 import { formatTime } from "@/core/utils/time.utils";
+import { useStopwatchTicker } from "@/providers/StopwatchTickerContext";
 import { useAppSelector } from "@/store";
 
 const Counter = styled.span`
@@ -77,7 +78,8 @@ function makeReels(container: HTMLElement, from: number, to: number) {
   return animations;
 }
 
-export function LapCounter({ ms }: { ms: number }) {
+export function LapCounter() {
+  const { currentLapMs } = useStopwatchTicker();
   const { laps, history, running, accumulated } = useAppSelector(
     (s) => s.stopwatch,
   );
@@ -85,7 +87,7 @@ export function LapCounter({ ms }: { ms: number }) {
   const layer = useRef<HTMLSpanElement>(null);
   // Read the live clock only when a transfer occurs. Ordinary ticks must
   // update the underlying reading without restarting the reels.
-  const reading = useEffectEvent(() => ms);
+  const reading = useEffectEvent(() => currentLapMs);
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = { laps, history };
@@ -128,7 +130,7 @@ export function LapCounter({ ms }: { ms: number }) {
 
   return (
     <Counter>
-      <span className="reading">{formatTime(ms)}</span>
+      <span className="reading">{formatTime(currentLapMs)}</span>
       <span aria-hidden="true" className="reels" ref={layer} />
     </Counter>
   );
