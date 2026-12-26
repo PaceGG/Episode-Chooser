@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Версии секундомера
+
+Перед сборкой нового релиза обнови `APP_VERSION` в `core/constants/stopwatch.constants.ts` и суффикс `CACHE_NAME` в `public/sw.js`. Используй один номер для приложения и кэша. Повторная сборка того же релиза сохраняет его номер.
+
+Формат версии — `a.b.c` или `a.b.c.d`.
+
+- `a` меняется при полном переписывании приложения на другом движке или платформе.
+- `b` повышается при добавлении функциональности или изменении пользовательского сценария, например при появлении управления катами.
+- `c` повышается при небольших изменениях без изменения основной логики, например при добавлении темы, изменении размера, формы или вида иконок.
+- `d` повышается при рефакторинге, хотфиксе или исправлении существующей логики. Если таких изменений нет, четвёртую часть опускаем.
+
+После `npm run build` проверь номер в готовой сборке `../stopwatch-next` и её `sw.js`. В интерфейсе версию показывает удержание кнопки копирования.

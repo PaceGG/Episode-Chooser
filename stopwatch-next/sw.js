@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `stopwatch:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}1.2.0`;
+const CACHE_NAME = `${CACHE_PREFIX}1.2.0.1`;
 
 self.addEventListener("install", () => {
   self.skipWaiting();
