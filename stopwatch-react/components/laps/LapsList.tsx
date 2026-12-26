@@ -19,7 +19,11 @@ import {
   findBestAndWorstLapIndices,
   formatTime,
 } from "@/core/utils/time.utils";
-import { changeLaps, restoreLaps } from "@/store/slices/stopwatch.slice";
+import {
+  changeLaps,
+  restoreLaps,
+  toggleStartPause,
+} from "@/store/slices/stopwatch.slice";
 import { closeAllModals } from "@/store/slices/ui.slice";
 import { triggerToast } from "@/store/thunks/stopwatch.thunks";
 import { availableChanges, type Change } from "@/core/utils/lap-history";
@@ -229,7 +233,9 @@ const EmptyState = styled.div`
 `;
 
 export function LapsList({ kbOpen }: { kbOpen: boolean }) {
-  const { laps, order, history, paused } = useAppSelector((s) => s.stopwatch);
+  const { laps, order, history, paused, running } = useAppSelector(
+    (s) => s.stopwatch,
+  );
   const dispatch = useAppDispatch();
   const [splitting, split] = useState(false);
   const modal = useAppSelector(
@@ -336,7 +342,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
   }, [laps]);
   const capture = useLapEffects(list, laps);
   function choose(id: string) {
-    if (!paused) return;
+    if (running) dispatch(toggleStartPause({ nowTs: Date.now() }));
     if (id === selected) return clear();
     const node = list.current!;
     if (!selected) expand(node.scrollHeight > node.clientHeight + 1);
@@ -430,7 +436,7 @@ export function LapsList({ kbOpen }: { kbOpen: boolean }) {
                     type="button"
                     aria-label={"Кат №" + number + " " + formatTime(lap.time)}
                     aria-pressed={chosen}
-                    disabled={!paused}
+                    disabled={!paused && !running}
                     onClick={() => choose(id)}
                   />
                   <div className="idx">{number}</div>
