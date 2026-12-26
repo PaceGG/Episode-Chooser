@@ -1,9 +1,10 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
+import { APP_VERSION } from "@/core/constants/stopwatch.constants";
 import { stopwatchStorage } from "@/core/storage/stopwatch.storage";
 import { buildStopwatchExport } from "@/core/utils/export.utils";
 import { hydrateStopwatch } from "../slices/stopwatch.slice";
 import { hideToast, setTheme, showToast } from "../slices/ui.slice";
-import { RootState } from "..";
+import type { RootState } from "..";
 
 export const triggerToast = createAsyncThunk<void, string>(
   "ui/triggerToast",
@@ -14,6 +15,8 @@ export const triggerToast = createAsyncThunk<void, string>(
     dispatch(hideToast(id));
   },
 );
+
+export const showAppVersion = () => triggerToast(`Версия ${APP_VERSION}`);
 
 export const hydrateFromStorage = createAsyncThunk(
   "stopwatch/hydrateFromStorage",
