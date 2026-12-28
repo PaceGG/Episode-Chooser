@@ -1,0 +1,21 @@
+{
+  "name": "backend",
+  "private": true,
+  "scripts": {
+    "dev": "tsc -p . && node dist/backend/src/main.js",
+    "build": "tsc -p .",
+    "start": "node dist/backend/src/main.js",
+    "migrate": "tsc -p . && node dist/backend/src/migrate.js"
+  },
+  "dependencies": {
+    "@ec/shared": "*",
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "^11",
+    "firebase-admin": "^13",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "dotenv": "^17"
+  }
+}

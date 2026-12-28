@@ -1,0 +1,35 @@
+{
+  "name": "desktop",
+  "version": "0.1.0",
+  "description": "Библиотека игр и план выпусков Episode Chooser",
+  "author": "Episode Chooser",
+  "private": true,
+  "main": "dist/desktop/src/main.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "electron .",
+    "pack": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "41.10.7",
+    "electron-builder": "^26"
+  },
+  "build": {
+    "appId": "app.episodechooser.desktop",
+    "productName": "Episode Chooser",
+    "directories": {
+      "output": "../build/desktop"
+    },
+    "files": [
+      "dist/**/*",
+      "web/**/*"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

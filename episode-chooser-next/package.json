@@ -1,0 +1,40 @@
+{
+  "name": "episode-chooser-next",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "desktop",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm:ui\" \"npm:api\"",
+    "ui": "npm run dev -w frontend",
+    "api": "npm run dev -w backend",
+    "build:web": "node scripts/build.mjs web",
+    "build:desktop": "node scripts/build.mjs desktop",
+    "build:api": "npm run build -w backend",
+    "check": "tsc -p frontend --noEmit && tsc -p backend --noEmit && tsc -p desktop --noEmit",
+    "lint": "eslint frontend/src shared/src backend/src desktop/src",
+    "test": "vitest run",
+    "preview": "node scripts/preview.mjs",
+    "test:ui": "playwright test --reporter=line",
+    "test:desktop": "node tests/electron.cjs",
+    "test:api": "npm run build:api && firebase emulators:exec --project demo-episode-chooser --only auth,firestore \"node tests/api.cjs\"",
+    "test:db": "npm run build:api && firebase emulators:exec --project demo-episode-chooser --only firestore \"node tests/firestore.cjs\"",
+    "desktop": "npm run start -w desktop",
+    "migrate": "npm run migrate -w backend --"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "concurrently": "^9",
+    "eslint": "^9",
+    "typescript-eslint": "^8",
+    "typescript": "~5.9.3",
+    "vitest": "^4",
+    "prettier": "^3",
+    "@playwright/test": "^1.56",
+    "fake-indexeddb": "^6",
+    "firebase-tools": "^15"
+  }
+}

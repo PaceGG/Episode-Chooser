@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/.env*
+**/dist
+**/web
+**/out
+build
+test-results
+*.log
+.git
